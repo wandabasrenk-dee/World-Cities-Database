@@ -93,15 +93,8 @@ function createFallbackCities(count) {
     });
 }
 
-function buildWorstCaseOrder(sortedArr) {
-    if (sortedArr.length <= 2) return sortedArr.slice();
-    const left = sortedArr.filter((_, idx) => idx % 2 === 0);
-    const right = sortedArr.filter((_, idx) => idx % 2 === 1);
-    return buildWorstCaseOrder(left).concat(buildWorstCaseOrder(right));
-}
-
-function buildInputCases(sourceCities, n) {
-    const avgArr = Array.from({ length: n }, (_, i) => {
+function buildInputSample(sourceCities, n) {
+    const sampleArr = Array.from({ length: n }, (_, i) => {
         const item = sourceCities[(i * 7919) % sourceCities.length];
         if (i < sourceCities.length) return item;
         const name = `${item.name} #${Math.floor(i / sourceCities.length) + 1}`;
@@ -116,10 +109,8 @@ function buildInputCases(sourceCities, n) {
 
     for (let i = n - 1; i > 0; i--) {
         const j = ((i * 2654435761) >>> 0) % (i + 1);
-        [avgArr[i], avgArr[j]] = [avgArr[j], avgArr[i]];
+        [sampleArr[i], sampleArr[j]] = [sampleArr[j], sampleArr[i]];
     }
 
-    const bestArr = avgArr.slice().sort(compareByName);
-    const worstArr = buildWorstCaseOrder(bestArr);
-    return { bestArr, avgArr, worstArr };
+    return sampleArr;
 }

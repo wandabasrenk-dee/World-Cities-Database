@@ -20,9 +20,32 @@
         </div>
     </header>
 
-    <main class="main-layout">
-        <aside class="left-column">
-            <section class="card dataset-card">
+    <main class="dashboard-shell">
+        <section class="kpi-strip">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Dataset</div>
+                <div id="kpiTotalCities" class="kpi-value">0</div>
+                <div class="kpi-sub">Baris data kota dunia</div>
+            </div>
+            <div class="kpi-card kpi-green">
+                <div class="kpi-label">Metode Tercepat</div>
+                <div id="kpiFastestMethod" class="kpi-value">-</div>
+                <div id="kpiFastestSub" class="kpi-sub">Menunggu pengujian</div>
+            </div>
+            <div class="kpi-card kpi-orange">
+                <div class="kpi-label">Jumlah Langkah (N Max)</div>
+                <div id="kpiComparisons" class="kpi-value">-</div>
+                <div id="kpiComparisonsSub" class="kpi-sub">Kompleksitas Θ(n log n)</div>
+            </div>
+            <div class="kpi-card kpi-teal">
+                <div class="kpi-label">Memori Call Stack</div>
+                <div id="kpiStackDepth" class="kpi-value">O(1) vs O(log n)</div>
+                <div id="kpiStackSub" class="kpi-sub">Memori tumpukan fungsi</div>
+            </div>
+        </section>
+
+        <section class="top-main-grid">
+            <div class="card main-panel">
                 <div class="card-header">
                     <h2 id="datasetTitle">Dataset Kota (0)</h2>
                     <span id="filterBadge" class="filter-badge hidden">Terfilter</span>
@@ -31,89 +54,34 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th style="width: 52px;">No</th>
+                                <th style="width: 58px;">No</th>
                                 <th>Kota</th>
                                 <th>Negara</th>
-                                <th style="width: 92px;">Populasi</th>
+                                <th style="width: 110px;">Populasi</th>
                             </tr>
                         </thead>
                         <tbody id="datasetTbody"></tbody>
                     </table>
                 </div>
-            </section>
-
-            <section class="card demo-card">
-                <div class="card-header">
-                    <h2>Cari & Urutkan Dataset</h2>
-                </div>
-                <div class="demo-body">
-                    <div class="search-input-wrap">
-                        <input type="text" id="txtSearchDataset" class="form-input" placeholder="Cari kota / negara (mis. Indonesia)...">
-                        <button id="btnClearSearch" class="btn-clear-input hidden" title="Hapus pencarian">✕</button>
-                    </div>
-                    <div class="demo-controls">
-                        <select id="selectSortBy" class="select-input">
-                            <option value="name">Urut: Nama Kota (A – Z)</option>
-                            <option value="pop">Urut: Populasi (Terbesar)</option>
-                            <option value="country">Urut: Negara (A – Z)</option>
-                        </select>
-                        <button id="btnSortDemo" class="btn btn-primary">Urutkan</button>
-                        <button id="btnResetOrder" class="btn btn-secondary">Reset</button>
-                    </div>
-                    <pre id="demoResultBox" class="demo-output">Ketik nama kota/negara (opsional), pilih urutan, lalu klik Urutkan untuk menjalankan Merge Sort Iteratif vs Rekursif.</pre>
-                </div>
-            </section>
-        </aside>
-
-        <section class="right-column">
-            <div class="kpi-strip">
-                <div class="kpi-card">
-                    <div class="kpi-label">Total Dataset</div>
-                    <div id="kpiTotalCities" class="kpi-value">0</div>
-                    <div class="kpi-sub">Baris data kota dunia</div>
-                </div>
-                <div class="kpi-card kpi-green">
-                    <div class="kpi-label">Metode Tercepat</div>
-                    <div id="kpiFastestMethod" class="kpi-value">-</div>
-                    <div id="kpiFastestSub" class="kpi-sub">Menunggu pengujian</div>
-                </div>
-                <div class="kpi-card kpi-orange">
-                    <div class="kpi-label">Perbandingan (N Max)</div>
-                    <div id="kpiComparisons" class="kpi-value">-</div>
-                    <div id="kpiComparisonsSub" class="kpi-sub">Kompleksitas Θ(n log n)</div>
-                </div>
-                <div class="kpi-card kpi-teal">
-                    <div class="kpi-label">Memori Call Stack</div>
-                    <div id="kpiStackDepth" class="kpi-value">O(1) vs O(log n)</div>
-                    <div id="kpiStackSub" class="kpi-sub">Memori tumpukan fungsi</div>
-                </div>
             </div>
 
-            <section class="card chart-card">
+            <div class="card main-panel">
                 <div class="card-header">
+                    <h2>Perbandingan Waktu Eksekusi (Iterative vs Recursive)</h2>
                     <div class="tab-group">
-                        <button id="tabBtnBenchmark" class="tab-btn active">Kurva Kompleksitas</button>
-                        <button id="tabBtnVisualizer" class="tab-btn">Animasi Duel Algoritma</button>
-                    </div>
-                    <div id="caseSwitchGroup" class="switch-group">
-                        <button id="btnModeWorst" class="switch-btn active">Worst Case</button>
-                        <button id="btnModeAvg" class="switch-btn">Average Case</button>
+                        <button id="tabBtnBenchmark" class="tab-btn active">Grafik Utama</button>
+                        <button id="tabBtnVisualizer" class="tab-btn">Animasi Duel</button>
                     </div>
                 </div>
 
-                <div id="viewBenchmark" class="dual-charts">
-                    <div class="chart-box">
-                        <canvas id="timeChartCanvas"></canvas>
-                    </div>
-                    <div class="chart-box">
-                        <canvas id="stepChartCanvas"></canvas>
-                    </div>
+                <div id="viewBenchmark" class="single-chart-wrap">
+                    <canvas id="timeChartCanvas"></canvas>
                 </div>
 
                 <div id="viewVisualizer" class="vis-stage hidden">
                     <div class="vis-toolbar">
                         <div class="vis-toolbar-group">
-                            <label for="visSizeSelect">Jumlah Kota:</label>
+                            <label for="visSizeSelect">Sampel:</label>
                             <select id="visSizeSelect" class="select-input compact-select">
                                 <option value="16">16 Kota</option>
                                 <option value="24" selected>24 Kota</option>
@@ -126,7 +94,7 @@
                         <div class="vis-toolbar-group">
                             <button id="btnVisPlay" class="btn btn-success">Play Duel</button>
                             <button id="btnVisStep" class="btn btn-primary">Step</button>
-                            <button id="btnVisReset" class="btn btn-secondary">Acak Ulang</button>
+                            <button id="btnVisReset" class="btn btn-secondary">Acak</button>
                         </div>
                     </div>
 
@@ -154,78 +122,96 @@
                         </div>
                     </div>
                 </div>
-            </section>
+            </div>
+        </section>
 
-            <div class="bottom-grid">
-                <section class="card records-card">
-                    <div class="card-header">
-                        <h2 id="recordsTitle">Records of Execution Time (K = 100)</h2>
+        <section class="bottom-grid">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Cari & Urutkan Dataset</h2>
+                </div>
+                <div class="demo-body">
+                    <div class="search-input-wrap">
+                        <input type="text" id="txtSearchDataset" class="form-input" placeholder="Cari kota / negara (mis. Indonesia)...">
+                        <button id="btnClearSearch" class="btn-clear-input hidden" title="Hapus pencarian">✕</button>
                     </div>
-                    <div class="records-wrap">
-                        <table class="data-table records-table">
-                            <thead>
-                                <tr>
-                                    <th>Input Size</th>
-                                    <th>Iter Best (ms)</th>
-                                    <th>Iter Avg (ms)</th>
-                                    <th>Iter Worst (ms)</th>
-                                    <th>Rec Best (ms)</th>
-                                    <th>Rec Avg (ms)</th>
-                                    <th>Rec Worst (ms)</th>
-                                    <th>Langkah (Iter vs Rec)</th>
-                                </tr>
-                            </thead>
-                            <tbody id="recordsTbody"></tbody>
-                        </table>
+                    <div class="demo-controls">
+                        <select id="selectSortBy" class="select-input">
+                            <option value="name">Urut: Nama Kota (A – Z)</option>
+                            <option value="pop">Urut: Populasi (Terbesar)</option>
+                            <option value="country">Urut: Negara (A – Z)</option>
+                        </select>
+                        <button id="btnSortDemo" class="btn btn-primary">Urutkan</button>
+                        <button id="btnResetOrder" class="btn btn-secondary">Reset</button>
                     </div>
-                    <div id="summaryFooter" class="summary-footer">
-                        Siap diuji. Masukkan Input Size (N) dan K (Loop) pada Control Panel.
-                    </div>
-                </section>
+                    <pre id="demoResultBox" class="demo-output">Ketik nama kota/negara (opsional), pilih urutan, lalu klik Urutkan untuk menguji Merge Sort Iteratif vs Rekursif.</pre>
+                </div>
+            </div>
 
-                <section class="card control-card">
-                    <div class="card-header">
-                        <h2>Control Panel</h2>
-                    </div>
-                    <div class="control-body">
-                        <button id="btnStartComparison" class="btn btn-success btn-block btn-lg">Start Comparison</button>
+            <div class="card">
+                <div class="card-header">
+                    <h2 id="recordsTitle">Records of Average Execution Time (K = 100)</h2>
+                </div>
+                <div class="records-wrap">
+                    <table class="data-table records-table">
+                        <thead>
+                            <tr>
+                                <th>Input Size (N)</th>
+                                <th>Iterative (ms)</th>
+                                <th>Recursive (ms)</th>
+                                <th>Jumlah Langkah (Iter vs Rec)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordsTbody"></tbody>
+                    </table>
+                </div>
+                <div id="summaryFooter" class="summary-footer">
+                    Siap diuji. Masukkan Input Size (N) dan K (Loop) pada Control Panel.
+                </div>
+            </div>
 
-                        <div class="input-group-box">
-                            <div class="form-row">
-                                <label for="txtInputN">Input Size (N)</label>
-                                <input type="number" id="txtInputN" class="control-input" value="10000" min="5" max="200000">
-                            </div>
-                            <div class="preset-row">
-                                <button type="button" class="preset-chip" data-target="txtInputN" data-val="5000">5.000</button>
-                                <button type="button" class="preset-chip" data-target="txtInputN" data-val="25000">25.000</button>
-                                <button type="button" class="preset-chip" data-target="txtInputN" data-val="50250">50.250</button>
-                            </div>
+            <div class="card control-card">
+                <div class="card-header">
+                    <h2>Control Panel</h2>
+                </div>
+                <div class="control-body">
+                    <button id="btnStartComparison" class="btn btn-success btn-block">Start Comparison</button>
+
+                    <div class="input-group-box">
+                        <div class="form-row">
+                            <label for="txtInputN">Input Size (N)</label>
+                            <input type="number" id="txtInputN" class="control-input" value="10000" min="5" max="200000">
                         </div>
-
-                        <div class="input-group-box">
-                            <div class="form-row">
-                                <label for="txtLoopK">K (Loop)</label>
-                                <input type="number" id="txtLoopK" class="control-input" value="100" min="1" max="10000">
-                            </div>
-                            <div class="preset-row">
-                                <button type="button" class="preset-chip" data-target="txtLoopK" data-val="50">50x</button>
-                                <button type="button" class="preset-chip" data-target="txtLoopK" data-val="100">100x</button>
-                                <button type="button" class="preset-chip" data-target="txtLoopK" data-val="500">500x</button>
-                            </div>
-                        </div>
-
-                        <div class="btn-split">
-                            <button id="btnRunIter" class="btn btn-orange">Run Iterative</button>
-                            <button id="btnRunRec" class="btn btn-primary">Run Recursive</button>
-                        </div>
-
-                        <div class="btn-triple">
-                            <button id="btnExportCsv" class="btn btn-teal">Export CSV</button>
-                            <button id="btnExportPng" class="btn btn-dark">Simpan PNG</button>
-                            <button id="btnResetChart" class="btn btn-secondary">Reset</button>
+                        <div class="preset-row">
+                            <button type="button" class="preset-chip" data-target="txtInputN" data-val="5000">5.000</button>
+                            <button type="button" class="preset-chip" data-target="txtInputN" data-val="25000">25.000</button>
+                            <button type="button" class="preset-chip" data-target="txtInputN" data-val="50250">50.250</button>
                         </div>
                     </div>
-                </section>
+
+                    <div class="input-group-box">
+                        <div class="form-row">
+                            <label for="txtLoopK">K (Loop)</label>
+                            <input type="number" id="txtLoopK" class="control-input" value="100" min="1" max="10000">
+                        </div>
+                        <div class="preset-row">
+                            <button type="button" class="preset-chip" data-target="txtLoopK" data-val="50">50x</button>
+                            <button type="button" class="preset-chip" data-target="txtLoopK" data-val="100">100x</button>
+                            <button type="button" class="preset-chip" data-target="txtLoopK" data-val="500">500x</button>
+                        </div>
+                    </div>
+
+                    <div class="btn-split">
+                        <button id="btnRunIter" class="btn btn-orange">Run Iterative</button>
+                        <button id="btnRunRec" class="btn btn-primary">Run Recursive</button>
+                    </div>
+
+                    <div class="btn-triple">
+                        <button id="btnExportCsv" class="btn btn-teal">Export CSV</button>
+                        <button id="btnExportPng" class="btn btn-dark">Simpan PNG</button>
+                        <button id="btnResetChart" class="btn btn-secondary">Reset</button>
+                    </div>
+                </div>
             </div>
         </section>
     </main>

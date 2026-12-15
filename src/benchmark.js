@@ -1,22 +1,20 @@
 const resultCache = new Map();
-let showAverageMode = false;
 let timeChart = null;
-let stepChart = null;
 
 const yieldToBrowser = () => new Promise(resolve => setTimeout(resolve, 0));
 
 function buildGradient(ctx, colorStart, colorEnd) {
-    const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+    const gradient = ctx.createLinearGradient(0, 0, 0, 320);
     gradient.addColorStop(0, colorStart);
     gradient.addColorStop(1, colorEnd);
     return gradient;
 }
 
-function createLineChart(canvasId, titleText, yLabel) {
-    const canvas = document.getElementById(canvasId);
+function initBenchmarkCharts() {
+    const canvas = document.getElementById("timeChartCanvas");
     const ctx = canvas.getContext("2d");
 
-    return new Chart(ctx, {
+    timeChart = new Chart(ctx, {
         type: "line",
         data: {
             labels: [],
@@ -28,20 +26,20 @@ function createLineChart(canvasId, titleText, yLabel) {
                     backgroundColor: buildGradient(ctx, "rgba(249, 115, 22, 0.24)", "rgba(249, 115, 22, 0.0)"),
                     fill: true,
                     tension: 0.3,
-                    borderWidth: 2.5,
-                    pointRadius: 4,
-                    pointHoverRadius: 6
+                    borderWidth: 2.8,
+                    pointRadius: 4.5,
+                    pointHoverRadius: 6.5
                 },
                 {
                     label: "Recursive (Merge Sort)",
                     data: [],
-                    borderColor: "#3b82f6",
-                    backgroundColor: buildGradient(ctx, "rgba(59, 130, 246, 0.22)", "rgba(59, 130, 246, 0.0)"),
+                    borderColor: "#2563eb",
+                    backgroundColor: buildGradient(ctx, "rgba(37, 99, 235, 0.22)", "rgba(37, 99, 235, 0.0)"),
                     fill: true,
                     tension: 0.3,
-                    borderWidth: 2.5,
-                    pointRadius: 4,
-                    pointHoverRadius: 6
+                    borderWidth: 2.8,
+                    pointRadius: 4.5,
+                    pointHoverRadius: 6.5
                 }
             ]
         },
@@ -51,48 +49,48 @@ function createLineChart(canvasId, titleText, yLabel) {
             animation: { duration: 400 },
             interaction: { mode: "index", intersect: false },
             plugins: {
-                title: { display: true, text: titleText, color: "#1e293b", font: { size: 12, weight: "bold" } },
-                legend: { labels: { boxWidth: 14, color: "#334155", font: { size: 11 } } }
+                title: {
+                    display: true,
+                    text: "Average Execution Time (ms) — Iterative vs Recursive",
+                    color: "#1e293b",
+                    font: { size: 13, weight: "bold" }
+                },
+                legend: {
+                    labels: { boxWidth: 16, color: "#334155", font: { size: 12, weight: "600" } }
+                }
             },
             scales: {
                 x: {
-                    ticks: { color: "#475569", font: { size: 11 } },
+                    ticks: { color: "#475569", font: { size: 11.5 } },
                     grid: { color: "rgba(148, 163, 184, 0.16)" },
-                    title: { display: true, text: "Input Size (N)", color: "#475569", font: { size: 11 } }
+                    title: { display: true, text: "Input Size (N)", color: "#475569", font: { size: 12, weight: "600" } }
                 },
                 y: {
                     beginAtZero: true,
-                    ticks: { color: "#475569", font: { size: 10 } },
+                    ticks: { color: "#475569", font: { size: 11 } },
                     grid: { color: "rgba(148, 163, 184, 0.16)" },
-                    title: { display: true, text: yLabel, color: "#475569", font: { size: 11 } }
+                    title: { display: true, text: "Average Execution Time (ms)", color: "#475569", font: { size: 12, weight: "600" } }
                 }
             }
         }
     });
 }
 
-function initBenchmarkCharts() {
-    timeChart = createLineChart("timeChartCanvas", "Execution Time (ms) — Worst Case", "Waktu (ms)");
-    stepChart = createLineChart("stepChartCanvas", "Comparisons (Jumlah Langkah) — Worst Case", "Langkah");
-}
-
 function updateChartTheme(isDark) {
+    if (!timeChart) return;
     const titleColor = isDark ? "#f1f5f9" : "#1e293b";
     const tickColor = isDark ? "#94a3b8" : "#475569";
     const gridColor = isDark ? "rgba(148, 163, 184, 0.12)" : "rgba(148, 163, 184, 0.18)";
 
-    [timeChart, stepChart].forEach(chart => {
-        if (!chart) return;
-        chart.options.plugins.title.color = titleColor;
-        chart.options.plugins.legend.labels.color = tickColor;
-        chart.options.scales.x.ticks.color = tickColor;
-        chart.options.scales.x.title.color = tickColor;
-        chart.options.scales.x.grid.color = gridColor;
-        chart.options.scales.y.ticks.color = tickColor;
-        chart.options.scales.y.title.color = tickColor;
-        chart.options.scales.y.grid.color = gridColor;
-        chart.update("none");
-    });
+    timeChart.options.plugins.title.color = titleColor;
+    timeChart.options.plugins.legend.labels.color = tickColor;
+    timeChart.options.scales.x.ticks.color = tickColor;
+    timeChart.options.scales.x.title.color = tickColor;
+    timeChart.options.scales.x.grid.color = gridColor;
+    timeChart.options.scales.y.ticks.color = tickColor;
+    timeChart.options.scales.y.title.color = tickColor;
+    timeChart.options.scales.y.grid.color = gridColor;
+    timeChart.update("none");
 }
 
 async function measureAverage(sortFn, baseInput, k) {
@@ -117,47 +115,28 @@ async function measureAverage(sortFn, baseInput, k) {
 }
 
 async function runBenchmark(sourceCities, n, k, runIter, runRec) {
-    const cases = buildInputCases(sourceCities, n);
+    const sampleInput = buildInputSample(sourceCities, n);
     const row = resultCache.get(n) || {
-        iterBestMs: -1, iterAvgMs: -1, iterWorstMs: -1,
-        recBestMs: -1, recAvgMs: -1, recWorstMs: -1,
-        iterAvgSteps: -1, iterWorstSteps: -1,
-        recAvgSteps: -1, recWorstSteps: -1
+        iterMs: -1,
+        recMs: -1,
+        iterSteps: -1,
+        recSteps: -1
     };
 
     if (runIter) {
-        const best = await measureAverage(mergeSortIterative, cases.bestArr, k);
-        const avg = await measureAverage(mergeSortIterative, cases.avgArr, k);
-        const worst = await measureAverage(mergeSortIterative, cases.worstArr, k);
-        Object.assign(row, {
-            iterBestMs: best.ms,
-            iterAvgMs: avg.ms,
-            iterWorstMs: worst.ms,
-            iterAvgSteps: avg.steps,
-            iterWorstSteps: worst.steps
-        });
+        const res = await measureAverage(mergeSortIterative, sampleInput, k);
+        row.iterMs = res.ms;
+        row.iterSteps = res.steps;
     }
 
     if (runRec) {
-        const best = await measureAverage(mergeSortRecursive, cases.bestArr, k);
-        const avg = await measureAverage(mergeSortRecursive, cases.avgArr, k);
-        const worst = await measureAverage(mergeSortRecursive, cases.worstArr, k);
-        Object.assign(row, {
-            recBestMs: best.ms,
-            recAvgMs: avg.ms,
-            recWorstMs: worst.ms,
-            recAvgSteps: avg.steps,
-            recWorstSteps: worst.steps
-        });
+        const res = await measureAverage(mergeSortRecursive, sampleInput, k);
+        row.recMs = res.ms;
+        row.recSteps = res.steps;
     }
 
     resultCache.set(n, row);
     return row;
-}
-
-function setChartCaseMode(isAvg) {
-    showAverageMode = isAvg;
-    refreshChartsAndTable();
 }
 
 function clearBenchmarkData() {
@@ -168,48 +147,32 @@ function clearBenchmarkData() {
 function refreshChartsAndTable() {
     const sortedKeys = Array.from(resultCache.keys()).sort((a, b) => a - b);
     const labels = sortedKeys.map(n => (n >= 1000 && n % 1000 === 0 ? `${n / 1000}k` : String(n)));
-    const modeLabel = showAverageMode ? "Average Case" : "Worst Case";
-
-    timeChart.options.plugins.title.text = `Execution Time (ms) — ${modeLabel}`;
-    stepChart.options.plugins.title.text = `Comparisons (Jumlah Langkah) — ${modeLabel}`;
 
     timeChart.data.labels = labels;
     timeChart.data.datasets[0].data = sortedKeys.map(n => {
-        const r = resultCache.get(n);
-        const val = showAverageMode ? r.iterAvgMs : r.iterWorstMs;
+        const val = resultCache.get(n).iterMs;
         return val >= 0 ? Number(val.toFixed(4)) : null;
     });
     timeChart.data.datasets[1].data = sortedKeys.map(n => {
-        const r = resultCache.get(n);
-        const val = showAverageMode ? r.recAvgMs : r.recWorstMs;
+        const val = resultCache.get(n).recMs;
         return val >= 0 ? Number(val.toFixed(4)) : null;
     });
-
-    stepChart.data.labels = labels;
-    stepChart.data.datasets[0].data = sortedKeys.map(n => {
-        const r = resultCache.get(n);
-        const val = showAverageMode ? r.iterAvgSteps : r.iterWorstSteps;
-        return val >= 0 ? Math.round(val) : null;
-    });
-    stepChart.data.datasets[1].data = sortedKeys.map(n => {
-        const r = resultCache.get(n);
-        const val = showAverageMode ? r.recAvgSteps : r.recWorstSteps;
-        return val >= 0 ? Math.round(val) : null;
-    });
-
     timeChart.update();
-    stepChart.update();
 
     const fmt = v => (v >= 0 ? v.toFixed(4) : "-");
     document.getElementById("recordsTbody").innerHTML = sortedKeys.map(n => {
         const v = resultCache.get(n);
-        const steps = (v.iterWorstSteps >= 0 && v.recWorstSteps >= 0)
-            ? `${Math.round(v.iterWorstSteps).toLocaleString("en-US")} vs ${Math.round(v.recWorstSteps).toLocaleString("en-US")}`
-            : "-";
+        const steps = (v.iterSteps >= 0 && v.recSteps >= 0)
+            ? `${Math.round(v.iterSteps).toLocaleString("en-US")} vs ${Math.round(v.recSteps).toLocaleString("en-US")}`
+            : v.iterSteps >= 0
+                ? Math.round(v.iterSteps).toLocaleString("en-US")
+                : v.recSteps >= 0
+                    ? Math.round(v.recSteps).toLocaleString("en-US")
+                    : "-";
         return `<tr>
             <td>${n.toLocaleString("en-US")}</td>
-            <td>${fmt(v.iterBestMs)}</td><td>${fmt(v.iterAvgMs)}</td><td>${fmt(v.iterWorstMs)}</td>
-            <td>${fmt(v.recBestMs)}</td><td>${fmt(v.recAvgMs)}</td><td>${fmt(v.recWorstMs)}</td>
+            <td>${fmt(v.iterMs)}</td>
+            <td>${fmt(v.recMs)}</td>
             <td>${steps}</td>
         </tr>`;
     }).join("");
@@ -221,19 +184,15 @@ function exportBenchmarkCsv() {
         return;
     }
     const rows = [
-        "Input_N,Iter_Best_ms,Iter_Avg_ms,Iter_Worst_ms,Rec_Best_ms,Rec_Avg_ms,Rec_Worst_ms,Iter_Worst_Steps,Rec_Worst_Steps"
+        "Input_N,Iterative_Avg_ms,Recursive_Avg_ms,Iterative_Steps,Recursive_Steps"
     ];
     for (const [n, v] of resultCache.entries()) {
         rows.push([
             n,
-            Math.max(0, v.iterBestMs).toFixed(6),
-            Math.max(0, v.iterAvgMs).toFixed(6),
-            Math.max(0, v.iterWorstMs).toFixed(6),
-            Math.max(0, v.recBestMs).toFixed(6),
-            Math.max(0, v.recAvgMs).toFixed(6),
-            Math.max(0, v.recWorstMs).toFixed(6),
-            Math.max(0, Math.round(v.iterWorstSteps)),
-            Math.max(0, Math.round(v.recWorstSteps))
+            Math.max(0, v.iterMs).toFixed(6),
+            Math.max(0, v.recMs).toFixed(6),
+            Math.max(0, Math.round(v.iterSteps)),
+            Math.max(0, Math.round(v.recSteps))
         ].join(","));
     }
     const a = document.createElement("a");
@@ -250,16 +209,14 @@ function exportChartsPng() {
     }
     const isDark = document.body.classList.contains("dark-theme");
     const c1 = document.getElementById("timeChartCanvas");
-    const c2 = document.getElementById("stepChartCanvas");
     const out = document.createElement("canvas");
-    out.width = c1.width + c2.width + 60;
-    out.height = Math.max(c1.height, c2.height) + 40;
+    out.width = c1.width + 48;
+    out.height = c1.height + 48;
 
     const ctx = out.getContext("2d");
     ctx.fillStyle = isDark ? "#0f172a" : "#ffffff";
     ctx.fillRect(0, 0, out.width, out.height);
-    ctx.drawImage(c1, 20, 20);
-    ctx.drawImage(c2, c1.width + 40, 20);
+    ctx.drawImage(c1, 24, 24);
 
     const a = document.createElement("a");
     a.href = out.toDataURL("image/png");

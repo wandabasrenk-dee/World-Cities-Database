@@ -34,8 +34,8 @@ function updateKpiDashboard(maxN) {
     const row = resultCache.get(maxN);
     if (!row) return;
 
-    const iterMs = row.iterWorstMs;
-    const recMs = row.recWorstMs;
+    const iterMs = row.iterMs;
+    const recMs = row.recMs;
 
     if (iterMs >= 0 && recMs >= 0) {
         const iterFaster = iterMs <= recMs;
@@ -47,13 +47,13 @@ function updateKpiDashboard(maxN) {
             `${Math.min(iterMs, recMs).toFixed(3)} ms (unggul ${diffPct.toFixed(1)}%)`;
     } else if (iterMs >= 0) {
         document.getElementById("kpiFastestMethod").textContent = "Iterative";
-        document.getElementById("kpiFastestSub").textContent = `${iterMs.toFixed(3)} ms (Worst Case)`;
+        document.getElementById("kpiFastestSub").textContent = `${iterMs.toFixed(3)} ms`;
     } else if (recMs >= 0) {
         document.getElementById("kpiFastestMethod").textContent = "Recursive";
-        document.getElementById("kpiFastestSub").textContent = `${recMs.toFixed(3)} ms (Worst Case)`;
+        document.getElementById("kpiFastestSub").textContent = `${recMs.toFixed(3)} ms`;
     }
 
-    const activeSteps = Math.max(row.iterWorstSteps, row.recWorstSteps);
+    const activeSteps = Math.max(row.iterSteps, row.recSteps);
     if (activeSteps > 0) {
         animateCounter(
             document.getElementById("kpiComparisons"),
@@ -167,7 +167,7 @@ function executeSearchAndSort(notify = true) {
         ? `Filter "${query.trim()}" (${displayCities.length.toLocaleString("en-US")} hasil):`
         : `Urutkan seluruh ${displayCities.length.toLocaleString("en-US")} kota:`;
 
-    const topLines = displayCities.slice(0, 4).map((c, idx) =>
+    const topLines = displayCities.slice(0, 3).map((c, idx) =>
         `${idx + 1}. ${c.name} — ${c.country} (${c.pop.toLocaleString("en-US")})`
     ).join("\n");
 
@@ -175,7 +175,7 @@ function executeSearchAndSort(notify = true) {
         `${filterInfo}\n`
         + `Iterative : ${msIter} ms (${resIter.comparisons.toLocaleString("en-US")} langkah)\n`
         + `Recursive : ${msRec} ms (${resRec.comparisons.toLocaleString("en-US")} langkah)\n`
-        + `---------------------------------------------\n`
+        + `---------------------------------------\n`
         + `${topLines}`;
 
     if (notify) {
@@ -212,7 +212,6 @@ function switchMainTab(tabName) {
     document.getElementById("tabBtnVisualizer").classList.toggle("active", !isBench);
     document.getElementById("viewBenchmark").classList.toggle("hidden", !isBench);
     document.getElementById("viewVisualizer").classList.toggle("hidden", isBench);
-    document.getElementById("caseSwitchGroup").classList.toggle("hidden", !isBench);
 
     if (!isBench && typeof renderVisualizerFrame === "function") {
         stopVisualizerPlayback();
@@ -228,7 +227,7 @@ async function handleFullComparison() {
     switchMainTab("benchmark");
     setButtonsDisabled(true, "Menghitung (0/5)...");
     clearBenchmarkData();
-    document.getElementById("recordsTitle").textContent = `Records of Execution Time (K = ${inp.k})`;
+    document.getElementById("recordsTitle").textContent = `Records of Average Execution Time (K = ${inp.k})`;
 
     try {
         for (let step = 1; step <= 5; step++) {
@@ -245,7 +244,7 @@ async function handleFullComparison() {
         updateKpiDashboard(inp.n);
         const last = resultCache.get(inp.n);
         document.getElementById("summaryFooter").textContent =
-            `N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Iterative Worst: ${last.iterWorstMs.toFixed(4)} ms (${Math.round(last.iterWorstSteps).toLocaleString("en-US")} langkah) | Recursive Worst: ${last.recWorstMs.toFixed(4)} ms (${Math.round(last.recWorstSteps).toLocaleString("en-US")} langkah)`;
+            `N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Iterative: ${last.iterMs.toFixed(4)} ms | Recursive: ${last.recMs.toFixed(4)} ms | Langkah: ${Math.round(last.iterSteps).toLocaleString("en-US")}`;
         showToast(`Pengujian selesai untuk N = ${inp.n.toLocaleString("en-US")} (${inp.k}x loop).`);
     } finally {
         setButtonsDisabled(false, "Start Comparison");
@@ -277,12 +276,12 @@ function bindEvents() {
         switchMainTab("benchmark");
         setButtonsDisabled(true, "Menjalankan Iterative...");
         try {
-            document.getElementById("recordsTitle").textContent = `Records of Execution Time (K = ${inp.k})`;
+            document.getElementById("recordsTitle").textContent = `Records of Average Execution Time (K = ${inp.k})`;
             const row = await runBenchmark(baseCities, inp.n, inp.k, true, false);
             refreshChartsAndTable();
             updateKpiDashboard(inp.n);
             document.getElementById("summaryFooter").textContent =
-                `Iterative | N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Worst: ${row.iterWorstMs.toFixed(4)} ms (${Math.round(row.iterWorstSteps).toLocaleString("en-US")} langkah)`;
+                `Iterative | N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Avg Time: ${row.iterMs.toFixed(4)} ms (${Math.round(row.iterSteps).toLocaleString("en-US")} langkah)`;
         } finally {
             setButtonsDisabled(false, "Start Comparison");
         }
@@ -295,12 +294,12 @@ function bindEvents() {
         switchMainTab("benchmark");
         setButtonsDisabled(true, "Menjalankan Recursive...");
         try {
-            document.getElementById("recordsTitle").textContent = `Records of Execution Time (K = ${inp.k})`;
+            document.getElementById("recordsTitle").textContent = `Records of Average Execution Time (K = ${inp.k})`;
             const row = await runBenchmark(baseCities, inp.n, inp.k, false, true);
             refreshChartsAndTable();
             updateKpiDashboard(inp.n);
             document.getElementById("summaryFooter").textContent =
-                `Recursive | N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Worst: ${row.recWorstMs.toFixed(4)} ms (${Math.round(row.recWorstSteps).toLocaleString("en-US")} langkah)`;
+                `Recursive | N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Avg Time: ${row.recMs.toFixed(4)} ms (${Math.round(row.recSteps).toLocaleString("en-US")} langkah)`;
         } finally {
             setButtonsDisabled(false, "Start Comparison");
         }
@@ -317,18 +316,6 @@ function bindEvents() {
         document.getElementById("kpiStackSub").textContent = "Memori tumpukan fungsi";
         document.getElementById("summaryFooter").textContent = "Grafik direset.";
         showToast("Grafik dan tabel benchmark berhasil direset.");
-    });
-
-    document.getElementById("btnModeWorst").addEventListener("click", e => {
-        e.target.classList.add("active");
-        document.getElementById("btnModeAvg").classList.remove("active");
-        setChartCaseMode(false);
-    });
-
-    document.getElementById("btnModeAvg").addEventListener("click", e => {
-        e.target.classList.add("active");
-        document.getElementById("btnModeWorst").classList.remove("active");
-        setChartCaseMode(true);
     });
 
     document.getElementById("tabBtnBenchmark").addEventListener("click", () => switchMainTab("benchmark"));

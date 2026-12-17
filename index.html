@@ -54,10 +54,10 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th style="width: 58px;">No</th>
-                                <th>Kota</th>
-                                <th>Negara</th>
-                                <th style="width: 110px;">Populasi</th>
+                                <th style="width: 56px;">No</th>
+                                <th class="sortable-th" data-field="name" title="Klik untuk urut ASC / DESC">Kota <span id="sortIndName" class="sort-ind"></span></th>
+                                <th class="sortable-th" data-field="country" title="Klik untuk urut ASC / DESC">Negara <span id="sortIndCountry" class="sort-ind"></span></th>
+                                <th class="sortable-th" data-field="pop" style="width: 112px;" title="Klik untuk urut ASC / DESC">Populasi <span id="sortIndPop" class="sort-ind"></span></th>
                             </tr>
                         </thead>
                         <tbody id="datasetTbody"></tbody>
@@ -67,10 +67,14 @@
 
             <div class="card main-panel">
                 <div class="card-header">
-                    <h2>Perbandingan Waktu Eksekusi (Iterative vs Recursive)</h2>
                     <div class="tab-group">
                         <button id="tabBtnBenchmark" class="tab-btn active">Grafik Utama</button>
                         <button id="tabBtnVisualizer" class="tab-btn">Animasi Duel</button>
+                    </div>
+                    <div id="caseSwitchGroup" class="switch-group">
+                        <button id="btnModeAvg" class="switch-btn active" data-mode="avg">Average Case</button>
+                        <button id="btnModeBest" class="switch-btn" data-mode="best">Best Case</button>
+                        <button id="btnModeWorst" class="switch-btn" data-mode="worst">Worst Case</button>
                     </div>
                 </div>
 
@@ -137,29 +141,36 @@
                     </div>
                     <div class="demo-controls">
                         <select id="selectSortBy" class="select-input">
-                            <option value="name">Urut: Nama Kota (A – Z)</option>
-                            <option value="pop">Urut: Populasi (Terbesar)</option>
-                            <option value="country">Urut: Negara (A – Z)</option>
+                            <option value="name-asc">Kota — ASC (A – Z)</option>
+                            <option value="name-desc">Kota — DESC (Z – A)</option>
+                            <option value="pop-asc">Populasi — ASC (Terkecil)</option>
+                            <option value="pop-desc">Populasi — DESC (Terbesar)</option>
+                            <option value="country-asc">Negara — ASC (A – Z)</option>
+                            <option value="country-desc">Negara — DESC (Z – A)</option>
                         </select>
                         <button id="btnSortDemo" class="btn btn-primary">Urutkan</button>
                         <button id="btnResetOrder" class="btn btn-secondary">Reset</button>
                     </div>
-                    <pre id="demoResultBox" class="demo-output">Ketik nama kota/negara (opsional), pilih urutan, lalu klik Urutkan untuk menguji Merge Sort Iteratif vs Rekursif.</pre>
+                    <pre id="demoResultBox" class="demo-output">Ketik nama kota/negara (opsional), pilih urutan ASC / DESC, lalu klik Urutkan.</pre>
                 </div>
             </div>
 
             <div class="card">
                 <div class="card-header">
-                    <h2 id="recordsTitle">Records of Average Execution Time (K = 100)</h2>
+                    <h2 id="recordsTitle">Records of Execution Time (K = 100)</h2>
                 </div>
                 <div class="records-wrap">
                     <table class="data-table records-table">
                         <thead>
                             <tr>
-                                <th>Input Size (N)</th>
-                                <th>Iterative (ms)</th>
-                                <th>Recursive (ms)</th>
-                                <th>Jumlah Langkah (Iter vs Rec)</th>
+                                <th>Input (N)</th>
+                                <th>Iter Best</th>
+                                <th>Iter Avg</th>
+                                <th>Iter Worst</th>
+                                <th>Rec Best</th>
+                                <th>Rec Avg</th>
+                                <th>Rec Worst</th>
+                                <th>Langkah</th>
                             </tr>
                         </thead>
                         <tbody id="recordsTbody"></tbody>

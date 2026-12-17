@@ -1,9 +1,18 @@
-const compareByName = (a, b) => (a.nameLower < b.nameLower ? -1 : a.nameLower > b.nameLower ? 1 : 0);
-const compareByPopDesc = (a, b) => b.pop - a.pop;
+const compareByNameAsc = (a, b) => (a.nameLower < b.nameLower ? -1 : a.nameLower > b.nameLower ? 1 : 0);
+const compareByNameDesc = (a, b) => (a.nameLower > b.nameLower ? -1 : a.nameLower < b.nameLower ? 1 : 0);
+const compareByName = compareByNameAsc;
+
 const compareByPopAsc = (a, b) => a.pop - b.pop;
-const compareByCountry = (a, b) => {
+const compareByPopDesc = (a, b) => b.pop - a.pop;
+
+const compareByCountryAsc = (a, b) => {
     if (a.countryLower !== b.countryLower) return a.countryLower < b.countryLower ? -1 : 1;
     return a.nameLower < b.nameLower ? -1 : a.nameLower > b.nameLower ? 1 : 0;
+};
+
+const compareByCountryDesc = (a, b) => {
+    if (a.countryLower !== b.countryLower) return a.countryLower > b.countryLower ? -1 : 1;
+    return a.nameLower > b.nameLower ? -1 : a.nameLower < b.nameLower ? 1 : 0;
 };
 
 function parseCsvLine(line) {
@@ -93,8 +102,15 @@ function createFallbackCities(count) {
     });
 }
 
-function buildInputSample(sourceCities, n) {
-    const sampleArr = Array.from({ length: n }, (_, i) => {
+function buildWorstCaseOrder(sortedArr) {
+    if (sortedArr.length <= 2) return sortedArr.slice();
+    const left = sortedArr.filter((_, idx) => idx % 2 === 0);
+    const right = sortedArr.filter((_, idx) => idx % 2 === 1);
+    return buildWorstCaseOrder(left).concat(buildWorstCaseOrder(right));
+}
+
+function buildInputCases(sourceCities, n) {
+    const avgArr = Array.from({ length: n }, (_, i) => {
         const item = sourceCities[(i * 7919) % sourceCities.length];
         if (i < sourceCities.length) return item;
         const name = `${item.name} #${Math.floor(i / sourceCities.length) + 1}`;
@@ -109,8 +125,10 @@ function buildInputSample(sourceCities, n) {
 
     for (let i = n - 1; i > 0; i--) {
         const j = ((i * 2654435761) >>> 0) % (i + 1);
-        [sampleArr[i], sampleArr[j]] = [sampleArr[j], sampleArr[i]];
+        [avgArr[i], avgArr[j]] = [avgArr[j], avgArr[i]];
     }
 
-    return sampleArr;
+    const bestArr = avgArr.slice().sort(compareByNameAsc);
+    const worstArr = buildWorstCaseOrder(bestArr);
+    return { bestArr, avgArr, worstArr };
 }

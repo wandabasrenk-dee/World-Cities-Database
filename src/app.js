@@ -30,12 +30,18 @@ function animateCounter(el, targetVal, formatter, duration = 450) {
     requestAnimationFrame(tick);
 }
 
-function updateKpiDashboard(maxN) {
+function getLargestTestedN() {
+    if (!resultCache.size) return null;
+    return Math.max(...resultCache.keys());
+}
+
+function updateKpiDashboard(maxN = getLargestTestedN()) {
+    if (!maxN) return;
     const row = resultCache.get(maxN);
     if (!row) return;
 
-    const iterMs = row.iterMs;
-    const recMs = row.recMs;
+    const { iterMs, recMs, iterSteps, recSteps } = getCaseMetrics(row);
+    const modeLabel = activeCaseMode === "best" ? "Best" : activeCaseMode === "worst" ? "Worst" : "Avg";
 
     if (iterMs >= 0 && recMs >= 0) {
         const iterFaster = iterMs <= recMs;
@@ -44,16 +50,16 @@ function updateKpiDashboard(maxN) {
 
         document.getElementById("kpiFastestMethod").textContent = winnerName;
         document.getElementById("kpiFastestSub").textContent =
-            `${Math.min(iterMs, recMs).toFixed(3)} ms (unggul ${diffPct.toFixed(1)}%)`;
+            `${Math.min(iterMs, recMs).toFixed(3)} ms (${modeLabel}, unggul ${diffPct.toFixed(1)}%)`;
     } else if (iterMs >= 0) {
         document.getElementById("kpiFastestMethod").textContent = "Iterative";
-        document.getElementById("kpiFastestSub").textContent = `${iterMs.toFixed(3)} ms`;
+        document.getElementById("kpiFastestSub").textContent = `${iterMs.toFixed(3)} ms (${modeLabel} Case)`;
     } else if (recMs >= 0) {
         document.getElementById("kpiFastestMethod").textContent = "Recursive";
-        document.getElementById("kpiFastestSub").textContent = `${recMs.toFixed(3)} ms`;
+        document.getElementById("kpiFastestSub").textContent = `${recMs.toFixed(3)} ms (${modeLabel} Case)`;
     }
 
-    const activeSteps = Math.max(row.iterSteps, row.recSteps);
+    const activeSteps = Math.max(iterSteps, recSteps);
     if (activeSteps > 0) {
         animateCounter(
             document.getElementById("kpiComparisons"),
@@ -61,7 +67,7 @@ function updateKpiDashboard(maxN) {
             val => Math.round(val).toLocaleString("en-US")
         );
         document.getElementById("kpiComparisonsSub").textContent =
-            `Kompleksitas Θ(n log n) pada N = ${maxN.toLocaleString("en-US")}`;
+            `${modeLabel} Case pada N = ${maxN.toLocaleString("en-US")}`;
     }
 
     const depth = Math.ceil(Math.log2(Math.max(2, maxN)));
@@ -175,7 +181,7 @@ function executeSearchAndSort(notify = true) {
         `${filterInfo}\n`
         + `Iterative : ${msIter} ms (${resIter.comparisons.toLocaleString("en-US")} langkah)\n`
         + `Recursive : ${msRec} ms (${resRec.comparisons.toLocaleString("en-US")} langkah)\n`
-        + `---------------------------------------\n`
+        + `-------------------------------------\n`
         + `${topLines}`;
 
     if (notify) {
@@ -212,6 +218,7 @@ function switchMainTab(tabName) {
     document.getElementById("tabBtnVisualizer").classList.toggle("active", !isBench);
     document.getElementById("viewBenchmark").classList.toggle("hidden", !isBench);
     document.getElementById("viewVisualizer").classList.toggle("hidden", isBench);
+    document.getElementById("caseSwitchGroup").classList.toggle("hidden", !isBench);
 
     if (!isBench && typeof renderVisualizerFrame === "function") {
         stopVisualizerPlayback();
@@ -227,7 +234,7 @@ async function handleFullComparison() {
     switchMainTab("benchmark");
     setButtonsDisabled(true, "Menghitung (0/5)...");
     clearBenchmarkData();
-    document.getElementById("recordsTitle").textContent = `Records of Average Execution Time (K = ${inp.k})`;
+    document.getElementById("recordsTitle").textContent = `Records of Execution Time (K = ${inp.k})`;
 
     try {
         for (let step = 1; step <= 5; step++) {
@@ -244,7 +251,7 @@ async function handleFullComparison() {
         updateKpiDashboard(inp.n);
         const last = resultCache.get(inp.n);
         document.getElementById("summaryFooter").textContent =
-            `N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Iterative: ${last.iterMs.toFixed(4)} ms | Recursive: ${last.recMs.toFixed(4)} ms | Langkah: ${Math.round(last.iterSteps).toLocaleString("en-US")}`;
+            `N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Avg Iter: ${last.iterAvgMs.toFixed(4)} ms | Avg Rec: ${last.recAvgMs.toFixed(4)} ms | Langkah Avg: ${Math.round(last.iterAvgSteps).toLocaleString("en-US")}`;
         showToast(`Pengujian selesai untuk N = ${inp.n.toLocaleString("en-US")} (${inp.k}x loop).`);
     } finally {
         setButtonsDisabled(false, "Start Comparison");
@@ -276,12 +283,12 @@ function bindEvents() {
         switchMainTab("benchmark");
         setButtonsDisabled(true, "Menjalankan Iterative...");
         try {
-            document.getElementById("recordsTitle").textContent = `Records of Average Execution Time (K = ${inp.k})`;
+            document.getElementById("recordsTitle").textContent = `Records of Execution Time (K = ${inp.k})`;
             const row = await runBenchmark(baseCities, inp.n, inp.k, true, false);
             refreshChartsAndTable();
             updateKpiDashboard(inp.n);
             document.getElementById("summaryFooter").textContent =
-                `Iterative | N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Avg Time: ${row.iterMs.toFixed(4)} ms (${Math.round(row.iterSteps).toLocaleString("en-US")} langkah)`;
+                `Iterative | N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Best: ${row.iterBestMs.toFixed(4)} ms | Avg: ${row.iterAvgMs.toFixed(4)} ms | Worst: ${row.iterWorstMs.toFixed(4)} ms`;
         } finally {
             setButtonsDisabled(false, "Start Comparison");
         }
@@ -294,12 +301,12 @@ function bindEvents() {
         switchMainTab("benchmark");
         setButtonsDisabled(true, "Menjalankan Recursive...");
         try {
-            document.getElementById("recordsTitle").textContent = `Records of Average Execution Time (K = ${inp.k})`;
+            document.getElementById("recordsTitle").textContent = `Records of Execution Time (K = ${inp.k})`;
             const row = await runBenchmark(baseCities, inp.n, inp.k, false, true);
             refreshChartsAndTable();
             updateKpiDashboard(inp.n);
             document.getElementById("summaryFooter").textContent =
-                `Recursive | N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Avg Time: ${row.recMs.toFixed(4)} ms (${Math.round(row.recSteps).toLocaleString("en-US")} langkah)`;
+                `Recursive | N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Best: ${row.recBestMs.toFixed(4)} ms | Avg: ${row.recAvgMs.toFixed(4)} ms | Worst: ${row.recWorstMs.toFixed(4)} ms`;
         } finally {
             setButtonsDisabled(false, "Start Comparison");
         }
@@ -316,6 +323,15 @@ function bindEvents() {
         document.getElementById("kpiStackSub").textContent = "Memori tumpukan fungsi";
         document.getElementById("summaryFooter").textContent = "Grafik direset.";
         showToast("Grafik dan tabel benchmark berhasil direset.");
+    });
+
+    document.querySelectorAll("#caseSwitchGroup .switch-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#caseSwitchGroup .switch-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            setChartCaseMode(btn.dataset.mode);
+            updateKpiDashboard();
+        });
     });
 
     document.getElementById("tabBtnBenchmark").addEventListener("click", () => switchMainTab("benchmark"));

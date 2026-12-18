@@ -114,6 +114,11 @@ function setDataset(cities, label) {
     baseCities = cities;
     displayCities = cities.slice();
 
+    const inputN = document.getElementById("txtInputN");
+    if (inputN) {
+        inputN.max = baseCities.length;
+    }
+
     document.getElementById("txtSearchDataset").value = "";
     document.getElementById("btnClearSearch").classList.add("hidden");
     updateDatasetHeader("");
@@ -186,8 +191,14 @@ function executeSearchAndSort(notify = true) {
 function getValidatedInputs() {
     const n = parseInt(document.getElementById("txtInputN").value, 10);
     const k = parseInt(document.getElementById("txtLoopK").value, 10);
-    if (isNaN(n) || n < 5 || n > 200000) {
-        showToast("Input Size (N) harus antara 5 hingga 200.000.");
+    const maxN = baseCities.length || 50250;
+
+    if (isNaN(n) || n < 5) {
+        showToast("Input Size (N) minimal 5.");
+        return null;
+    }
+    if (n > maxN) {
+        showToast(`Error: Input Size (${n.toLocaleString("id-ID")}) melebihi total dataset (${maxN.toLocaleString("id-ID")} data).`);
         return null;
     }
     if (isNaN(k) || k < 1 || k > 10000) {

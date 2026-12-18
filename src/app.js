@@ -30,12 +30,18 @@ function animateCounter(el, targetVal, formatter, duration = 450) {
     requestAnimationFrame(tick);
 }
 
-function updateKpiDashboard(maxN) {
+function getLargestTestedN() {
+    if (!resultCache.size) return null;
+    return Math.max(...resultCache.keys());
+}
+
+function updateKpiDashboard(maxN = getLargestTestedN()) {
+    if (!maxN) return;
     const row = resultCache.get(maxN);
     if (!row) return;
 
-    const iterMs = row.iterWorstMs;
-    const recMs = row.recWorstMs;
+    const { iterMs, recMs, iterSteps, recSteps } = getCaseMetrics(row);
+    const modeLabel = activeCaseMode === "best" ? "Best" : activeCaseMode === "worst" ? "Worst" : "Avg";
 
     if (iterMs >= 0 && recMs >= 0) {
         const iterFaster = iterMs <= recMs;
@@ -44,16 +50,16 @@ function updateKpiDashboard(maxN) {
 
         document.getElementById("kpiFastestMethod").textContent = winnerName;
         document.getElementById("kpiFastestSub").textContent =
-            `${Math.min(iterMs, recMs).toFixed(3)} ms (unggul ${diffPct.toFixed(1)}%)`;
+            `${Math.min(iterMs, recMs).toFixed(3)} ms (${modeLabel}, unggul ${diffPct.toFixed(1)}%)`;
     } else if (iterMs >= 0) {
         document.getElementById("kpiFastestMethod").textContent = "Iterative";
-        document.getElementById("kpiFastestSub").textContent = `${iterMs.toFixed(3)} ms (Worst Case)`;
+        document.getElementById("kpiFastestSub").textContent = `${iterMs.toFixed(3)} ms (${modeLabel} Case)`;
     } else if (recMs >= 0) {
         document.getElementById("kpiFastestMethod").textContent = "Recursive";
-        document.getElementById("kpiFastestSub").textContent = `${recMs.toFixed(3)} ms (Worst Case)`;
+        document.getElementById("kpiFastestSub").textContent = `${recMs.toFixed(3)} ms (${modeLabel} Case)`;
     }
 
-    const activeSteps = Math.max(row.iterWorstSteps, row.recWorstSteps);
+    const activeSteps = Math.max(iterSteps, recSteps);
     if (activeSteps > 0) {
         animateCounter(
             document.getElementById("kpiComparisons"),
@@ -61,7 +67,7 @@ function updateKpiDashboard(maxN) {
             val => Math.round(val).toLocaleString("en-US")
         );
         document.getElementById("kpiComparisonsSub").textContent =
-            `Kompleksitas Θ(n log n) pada N = ${maxN.toLocaleString("en-US")}`;
+            `${modeLabel} Case pada N = ${maxN.toLocaleString("en-US")}`;
     }
 
     const depth = Math.ceil(Math.log2(Math.max(2, maxN)));
@@ -172,7 +178,7 @@ function executeSearchAndSort(notify = true) {
         ? `Filter "${query.trim()}" (${displayCities.length.toLocaleString("en-US")} hasil):`
         : `Urutkan seluruh ${displayCities.length.toLocaleString("en-US")} kota:`;
 
-    const topLines = displayCities.slice(0, 4).map((c, idx) =>
+    const topLines = displayCities.slice(0, 3).map((c, idx) =>
         `${idx + 1}. ${c.name} — ${c.country} (${c.pop.toLocaleString("en-US")})`
     ).join("\n");
 
@@ -180,7 +186,7 @@ function executeSearchAndSort(notify = true) {
         `${filterInfo}\n`
         + `Iterative : ${msIter} ms (${resIter.comparisons.toLocaleString("en-US")} langkah)\n`
         + `Recursive : ${msRec} ms (${resRec.comparisons.toLocaleString("en-US")} langkah)\n`
-        + `---------------------------------------------\n`
+        + `-------------------------------------\n`
         + `${topLines}`;
 
     if (notify) {
@@ -256,7 +262,7 @@ async function handleFullComparison() {
         updateKpiDashboard(inp.n);
         const last = resultCache.get(inp.n);
         document.getElementById("summaryFooter").textContent =
-            `N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Iterative Worst: ${last.iterWorstMs.toFixed(4)} ms (${Math.round(last.iterWorstSteps).toLocaleString("en-US")} langkah) | Recursive Worst: ${last.recWorstMs.toFixed(4)} ms (${Math.round(last.recWorstSteps).toLocaleString("en-US")} langkah)`;
+            `N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Avg Iter: ${last.iterAvgMs.toFixed(4)} ms | Avg Rec: ${last.recAvgMs.toFixed(4)} ms | Langkah Avg: ${Math.round(last.iterAvgSteps).toLocaleString("en-US")}`;
         showToast(`Pengujian selesai untuk N = ${inp.n.toLocaleString("en-US")} (${inp.k}x loop).`);
     } finally {
         setButtonsDisabled(false, "Start Comparison");
@@ -293,7 +299,7 @@ function bindEvents() {
             refreshChartsAndTable();
             updateKpiDashboard(inp.n);
             document.getElementById("summaryFooter").textContent =
-                `Iterative | N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Worst: ${row.iterWorstMs.toFixed(4)} ms (${Math.round(row.iterWorstSteps).toLocaleString("en-US")} langkah)`;
+                `Iterative | N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Best: ${row.iterBestMs.toFixed(4)} ms | Avg: ${row.iterAvgMs.toFixed(4)} ms | Worst: ${row.iterWorstMs.toFixed(4)} ms`;
         } finally {
             setButtonsDisabled(false, "Start Comparison");
         }
@@ -311,7 +317,7 @@ function bindEvents() {
             refreshChartsAndTable();
             updateKpiDashboard(inp.n);
             document.getElementById("summaryFooter").textContent =
-                `Recursive | N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Worst: ${row.recWorstMs.toFixed(4)} ms (${Math.round(row.recWorstSteps).toLocaleString("en-US")} langkah)`;
+                `Recursive | N = ${inp.n.toLocaleString("en-US")}, K = ${inp.k} | Best: ${row.recBestMs.toFixed(4)} ms | Avg: ${row.recAvgMs.toFixed(4)} ms | Worst: ${row.recWorstMs.toFixed(4)} ms`;
         } finally {
             setButtonsDisabled(false, "Start Comparison");
         }
@@ -330,16 +336,13 @@ function bindEvents() {
         showToast("Grafik dan tabel benchmark berhasil direset.");
     });
 
-    document.getElementById("btnModeWorst").addEventListener("click", e => {
-        e.target.classList.add("active");
-        document.getElementById("btnModeAvg").classList.remove("active");
-        setChartCaseMode(false);
-    });
-
-    document.getElementById("btnModeAvg").addEventListener("click", e => {
-        e.target.classList.add("active");
-        document.getElementById("btnModeWorst").classList.remove("active");
-        setChartCaseMode(true);
+    document.querySelectorAll("#caseSwitchGroup .switch-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll("#caseSwitchGroup .switch-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            setChartCaseMode(btn.dataset.mode);
+            updateKpiDashboard();
+        });
     });
 
     document.getElementById("tabBtnBenchmark").addEventListener("click", () => switchMainTab("benchmark"));

@@ -1,9 +1,18 @@
-const compareByName = (a, b) => (a.nameLower < b.nameLower ? -1 : a.nameLower > b.nameLower ? 1 : 0);
-const compareByPopDesc = (a, b) => b.pop - a.pop;
+const compareByNameAsc = (a, b) => (a.nameLower < b.nameLower ? -1 : a.nameLower > b.nameLower ? 1 : 0);
+const compareByNameDesc = (a, b) => (a.nameLower > b.nameLower ? -1 : a.nameLower < b.nameLower ? 1 : 0);
+const compareByName = compareByNameAsc;
+
 const compareByPopAsc = (a, b) => a.pop - b.pop;
-const compareByCountry = (a, b) => {
+const compareByPopDesc = (a, b) => b.pop - a.pop;
+
+const compareByCountryAsc = (a, b) => {
     if (a.countryLower !== b.countryLower) return a.countryLower < b.countryLower ? -1 : 1;
     return a.nameLower < b.nameLower ? -1 : a.nameLower > b.nameLower ? 1 : 0;
+};
+
+const compareByCountryDesc = (a, b) => {
+    if (a.countryLower !== b.countryLower) return a.countryLower > b.countryLower ? -1 : 1;
+    return a.nameLower > b.nameLower ? -1 : a.nameLower < b.nameLower ? 1 : 0;
 };
 
 function parseCsvLine(line) {
@@ -119,7 +128,7 @@ function buildInputCases(sourceCities, n) {
         [avgArr[i], avgArr[j]] = [avgArr[j], avgArr[i]];
     }
 
-    const bestArr = avgArr.slice().sort(compareByName);
+    const bestArr = avgArr.slice().sort(compareByNameAsc);
     const worstArr = buildWorstCaseOrder(bestArr);
     return { bestArr, avgArr, worstArr };
 }

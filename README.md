@@ -20,9 +20,9 @@ Kelas: `S1SE-09-01` · Dosen pengampu: `Maryona Septiara, S.Pd., M.Kom.`
 - **Topik:** Studi Kasus No. 61 — Pengurutan Data Logistik Kota Dunia (*World Cities Logistics Sorting*).
 - **Konteks Masalah:** Sistem pemetaan rute distribusi logistik membutuhkan daftar puluhan ribu kota yang terurut secara sistematis (baik menaik/ASC maupun menurun/DESC) agar pencarian titik tujuan berlangsung cepat dan pengelolaan wilayah lebih terstruktur.
 - **Dataset:** Menggunakan `worldcities.csv` yang memuat **50.250 baris data kota global** dengan atribut:
-  - **`city`** — Nama kota sebagai kunci pengurutan utama (*sorting key*).
-  - **`country`** — Negara asal kota sebagai atribut informasi wilayah dan penyaringan data.
-  - **`population`** — Jumlah populasi kota sebagai opsi pengurutan dan skala visualisasi animasi.
+  - **`city`:** Nama kota sebagai kunci pengurutan utama (*sorting key*).
+  - **`country`:** — Negara asal kota sebagai atribut informasi wilayah dan penyaringan data.
+  - **`population`:** — Jumlah populasi kota sebagai opsi pengurutan dan skala visualisasi animasi.
 
 ---
 

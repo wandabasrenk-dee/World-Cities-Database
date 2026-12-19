@@ -1,6 +1,7 @@
 # Pengurutan Data Logistik Kota Dunia: Merge Sort (Iteratif) vs Merge Sort (Rekursif)
 
 > Studi kasus no. 61 — World Cities Dataset · Kolom dipakai: `city` (kunci urut), `country`, `population`
+> **Laporan Tugas Besar (Canva):** [https://canva.link/5ea0l4lqyrlwilx](https://canva.link/5ea0l4lqyrlwilx)
 
 ## Anggota Kelompok 11
 

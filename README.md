@@ -1,8 +1,8 @@
-# Pengurutan Data Logistik Kota Dunia: Merge Sort (Iteratif) vs Merge Sort (Rekursif)
+# Fitur Urutkan Kota berdasarkan Jumlah Penduduk: Insertion Sort (Iteratif) vs Merge Sort (Rekursif)
 
-> Studi kasus no. 61 — World Cities Dataset · Kolom dipakai: `city` (kunci urut), `country`, `population`
+> Soal No. 62 — World Cities Database (`worldcities.csv`) · Kolom dipakai: `population` (jumlah penduduk), `city`, `country`, `lat`, `lng`  
 
-> **Laporan Tugas Besar (Canva):** [https://canva.link/nqag5gpv0q28wbf](https://canva.link/nqag5gpv0q28wbf)
+> **Poster Proyek (Canva):** [https://canva.link/nqag5gpv0q28wbf](https://canva.link/nqag5gpv0q28wbf)
 
 ## Anggota Kelompok 11
 
@@ -19,62 +19,71 @@ Kelas: `S1SE-09-01` · Dosen pengampu: `Maryona Septiara, S.Pd., M.Kom.`
 
 ## 1. Deskripsi Studi Kasus
 
-- **Topik:** Studi Kasus No. 61 — Pengurutan Data Logistik Kota Dunia (*World Cities Logistics Sorting*).
-- **Konteks Masalah:** Sistem pemetaan rute distribusi logistik membutuhkan daftar puluhan ribu kota yang terurut secara sistematis (baik menaik/ASC maupun menurun/DESC) agar pencarian titik tujuan berlangsung cepat dan pengelolaan wilayah lebih terstruktur.
-- **Dataset:** Menggunakan `worldcities.csv` yang memuat **50.250 baris data kota global** dengan atribut:
-  - **`city`:** Nama kota sebagai kunci pengurutan utama (*sorting key*).
-  - **`country`:** Negara asal kota sebagai atribut informasi wilayah dan penyaringan data.
-  - **`population`:** Jumlah populasi kota sebagai opsi pengurutan dan skala visualisasi animasi.
+Sebagai pengembang aplikasi logistik dan pengiriman barang, sistem perlu mengurutkan daftar kota berdasarkan jumlah penduduk (`population`) agar tim dapat memprioritaskan kota-kota besar untuk ekspansi layanan dan perencanaan distribusi.
+
+Data uji bersumber dari **World Cities Database** (`worldcities.csv`) dengan atribut utama `population` sebagai kunci pengurutan jumlah penduduk, dilengkapi informasi pendukung seperti `city`, `country`, `lat`, dan `lng`. Pengguna dapat memilih mode algoritma yang ingin dijalankan, melihat waktu eksekusi (serta jumlah perbandingan bila relevan), dan membandingkan performa pengurutan pada berbagai ukuran data.
 
 ---
 
 ## 2. Deskripsi Algoritma & Relevansinya terhadap Studi Kasus
 
-Seluruh algoritma diimplementasikan secara manual di dalam folder `src/algorithms/` tanpa memanggil fungsi pengurutan bawaan (`Array.prototype.sort()`) pada pengujian benchmark.
+Kedua algoritma pengurutan diimplementasikan secara mandiri tanpa memanggil fungsi pengurutan bawaan bahasa pemrograman pada pengujian benchmark.
 
-### A. Merge Sort (Iteratif — `src/algorithms/mergeSortIterative.js`)
+### A. Insertion Sort (Iteratif)
 
-- **Mekanisme:** Bekerja secara iteratif (*Bottom-Up*) menggunakan perulangan `for` bertingkat tanpa pemanggilan fungsi rekursif. Array dibagi menjadi sub-bagian berukuran `width = 1, 2, 4, 8, ...` yang digabungkan secara bertahap dari bawah ke atas hingga seluruh array terurut (ASC maupun DESC).
+- **Mekanisme:** Menyusun elemen data kota secara bertahap satu per satu ke posisi yang tepat pada bagian array yang sudah terurut menggunakan perulangan iteratif dan pergeseran elemen.
 - **Relevansi terhadap studi kasus:**
-  1. **Bebas *Overhead Call Stack*:** Penggunaan memori tumpukan fungsi tetap konstan $O(1)$ meskipun ukuran input mencapai puluhan ribu kota.
-  2. **Kompleksitas Waktu Stabil:** Menjamin kompleksitas waktu $\Theta(n \log n)$ pada kondisi *Best Case*, *Average Case*, maupun *Worst Case*.
+  1. **Efisien pada Data Hampir Terurut / Pembaruan Inkremental:** Sangat cepat ketika data baru ditambahkan ke daftar yang sudah terurut (*best case* mendekati linear $\Theta(n)$).
+  2. **Memori Tambahan Minimal:** Bekerja *in-place* dengan kompleksitas ruang tambahan konstan $O(1)$.
 
-### B. Merge Sort (Rekursif — `src/algorithms/mergeSortRecursive.js`)
+### B. Merge Sort (Rekursif)
 
-- **Mekanisme:** Bekerja secara rekursif (*Top-Down Divide & Conquer*) dengan memecah array menjadi dua bagian sama besar (`left` dan `right`) hingga tersisa 1 elemen (*base case* `arr.length <= 1`), lalu menggabungkannya kembali secara terurut melalui fungsi `mergeRec`.
+- **Mekanisme:** Memecah array data kota secara rekursif menjadi dua bagian hingga mencapai kasus dasar (*base case*), lalu menggabungkan kembali bagian-bagian tersebut secara terurut berdasarkan `population`.
 - **Relevansi terhadap studi kasus:**
-  1. **Struktur *Divide & Conquer* yang Modular:** Alur pembagian masalah memudahkan analisis relasi rekurens $T(n) = 2T(n/2) + \Theta(n)$.
-  2. **Aman untuk Dataset Besar:** Kedalaman pohon rekursi hanya $\lceil \log_2(50.250) \rceil = 16$ tingkat, sehingga bebas dari risiko *stack overflow* pada data kota berskala besar.
+  1. **Performa Konsisten pada Skala Besar:** Menjamin kompleksitas waktu $\Theta(n \log n)$ pada *best case*, *average case*, maupun *worst case* (data terurut terbalik), sehingga tetap stabil saat mengurutkan ulang data besar dari nol.
+  2. **Struktur *Divide & Conquer*:** Mudah dianalisis secara matematis dan diandalkan untuk dataset berukuran besar.
 
 ---
 
-## 3. Fitur Utama Aplikasi
+## 3. Skenario Pengujian & Fitur Utama Aplikasi
 
-- **Kurva Kompleksitas Interaktif:** Membandingkan waktu eksekusi (`ms`) dan jumlah perbandingan (*comparisons*) antara pendekatan iteratif dan rekursif pada skenario *Best*, *Average*, dan *Worst Case*.
-- **Animasi Duel Algoritma (*Live Visualizer*):** Menampilkan animasi langkah demi langkah secara berdampingan untuk memperlihatkan perbedaan pola kerja *Bottom-Up* (iteratif) dan *Top-Down* (rekursif) berdasarkan atribut seperti `population` atau `city`.
-- **Cari & Urutkan Dataset:** Menyaring data berdasarkan nama kota maupun negara (`city` & `country`) sekaligus mengurutkannya secara menaik (ASC) atau menurun (DESC) memakai Merge Sort Iteratif dan Rekursif.
-- **Ekspor Poster (CSV & PNG):** Mengunduh hasil benchmark ke dalam `results/hasil_benchmark.csv` serta menyimpan grafik ke `screenshots/grafik_perbandingan.png`.
+- **Pilihan Mode Algoritma:** Pengguna dapat memilih **Insertion Sort (Iteratif)** atau **Merge Sort (Rekursif)** untuk mengurutkan daftar kota berdasarkan `population`.
+- **Metrik Eksekusi:** Menampilkan waktu eksekusi (dan jumlah perbandingan jika relevan) setiap kali pengurutan dijalankan.
+- **Skenario Uji Benchmark:** Menguji minimal 6 ukuran data ($n = 100$ s.d. $100.000$ atau sesuai konfigurasi uji proyek pada `worldcities.csv`) dengan skenario:
+  - **Best Case:** Data yang hampir terurut (misalnya data baru ditambahkan ke data yang sudah terurut).
+  - **Average Case:** Data kota dalam urutan acak.
+  - **Worst Case:** Data yang terurut terbalik.
+- **Visualisasi & Poster:** Menyajikan grafik waktu eksekusi vs ukuran data serta dokumentasi poster di [https://canva.link/nqag5gpv0q28wbf](https://canva.link/nqag5gpv0q28wbf).
 
 ---
 
-## 4. Struktur Repositori
+## 4. Mini ADR (Architecture Decision Record)
+
+- **Status:** Diadopsi untuk Fitur Pengurutan Kota Berdasarkan Populasi
+- **Konteks:** Aplikasi logistik membutuhkan pengurutan data kota berdasarkan `population` dengan waktu respons yang jelas pada berbagai kondisi data (hampir terurut/pembaruan inkremental, acak, dan terurut terbalik).
+- **Keputusan:**
+  - **Insertion Sort (Iteratif)** lebih menguntungkan ketika data sudah hampir terurut atau terjadi pembaruan inkremental (penambahan data baru pada daftar terurut) serta saat kebutuhan memori tambahan harus sangat hemat.
+  - **Merge Sort (Rekursif)** lebih menguntungkan untuk pengurutan ulang data besar dari nol dan skenario terburuk (*worst case*) karena menjamin kompleksitas waktu $\Theta(n \log n)$.
+
+---
+
+## 5. Struktur Repositori
 
 ```text
 World-Cities-Database/
 ├── results/
 │   └── hasil_benchmark.csv             # Hasil ekspor benchmark waktu & langkah
 ├── screenshots/
-│   └── grafik_perbandingan.png         # Tangkapan layar grafik untuk poster
+│   └── grafik_perbandingan.png         # Grafik waktu eksekusi vs ukuran data
 ├── src/
 │   ├── algorithms/
-│   │   ├── mergeSortIterative.js       # Implementasi murni algoritma iteratif
-│   │   └── mergeSortRecursive.js       # Implementasi murni algoritma rekursif
+│   │   ├── insertionSortIterative.js   # Implementasi mandiri Insertion Sort
+│   │   └── mergeSortRecursive.js       # Implementasi mandiri Merge Sort
 │   ├── data/
-│   │   └── datasetLoader.js            # Parser CSV, filter pencarian, & pembangkit kasus uji
-│   ├── visualizer.js                   # Mesin animasi duel iteratif vs rekursif
-│   ├── benchmark.js                    # Pengukur waktu eksekusi (K-Loop) & grafik
-│   ├── app.js                          # Pengendali UI, KPI animasi, & demo tabel
-│   └── style.css                       # Tema tampilan dashboard (Light & Dark Mode)
-├── index.html                          # Halaman utama aplikasi web
-├── worldcities.csv                     # Dataset 50.250 kota dunia
-└── README.md                           # Dokumentasi tugas besar
+│   │   └── datasetLoader.js            # Loader CSV & pembangkit skenario uji
+│   ├── benchmark.js                    # Pengukur waktu eksekusi & grafik
+│   ├── app.js                          # Logika antarmuka & pengurutan kota
+│   └── style.css                       # Styling antarmuka aplikasi
+├── index.html                          # Halaman utama aplikasi
+├── worldcities.csv                     # Dataset World Cities Database
+└── README.md                           # Dokumentasi utama proyek

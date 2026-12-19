@@ -149,7 +149,11 @@ function executeSearchAndSort(notify = true) {
 
     const query = document.getElementById("txtSearchDataset").value;
     const mode = document.getElementById("selectSortBy").value;
-    const cmp = mode === "pop" ? compareByPopDesc : mode === "country" ? compareByCountry : compareByName;
+    const [field, dir] = mode.split("-");
+    const baseCmp = field === "pop" ? compareByPopDesc : field === "country" ? compareByCountry : compareByName;
+    const cmp = (field === "pop")
+        ? (dir === "desc" ? compareByPopDesc : (a, b) => compareByPopDesc(b, a))
+        : (dir === "desc" ? (a, b) => baseCmp(b, a) : baseCmp);
 
     const filtered = filterCitiesByQuery(baseCities, query);
     updateDatasetHeader(query);

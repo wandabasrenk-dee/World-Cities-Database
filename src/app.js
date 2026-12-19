@@ -186,7 +186,7 @@ function executeSearchAndSort(notify) {
     }
 
     if (strategy.id === "insertion" && filtered.length > 5000 && shouldNotify) {
-        showToast("Insertion Sort pada >5.000 baris membutuhkan waktu lebih lama.");
+        showToast("Menjalankan Insertion Sort pada " + filtered.length.toLocaleString("en-US") + " data, tunggu sebentar...");
     }
 
     appSorter.setStrategy(strategy);
@@ -468,11 +468,10 @@ function bindEvents() {
     const txtSearch = document.getElementById("txtSearchDataset");
     const btnClear = document.getElementById("btnClearSearch");
     const selectSort = document.getElementById("selectSortBy");
-    const selectAlgo = document.getElementById("selectAlgorithm");
 
+    // Tidak auto-sort saat mengetik atau ganti dropdown; sorting hanya jalan saat Enter / klik Urutkan
     txtSearch.addEventListener("input", function () {
         btnClear.classList.toggle("hidden", !txtSearch.value.trim());
-        executeSearchAndSort(false);
     });
 
     txtSearch.addEventListener("keydown", function (e) {
@@ -485,12 +484,6 @@ function bindEvents() {
         executeSearchAndSort(false);
     });
 
-    selectSort.addEventListener("change", function () {
-        executeSearchAndSort(true);
-    });
-    selectAlgo.addEventListener("change", function () {
-        executeSearchAndSort(true);
-    });
     document.getElementById("btnSortDemo").addEventListener("click", function () {
         executeSearchAndSort(true);
     });

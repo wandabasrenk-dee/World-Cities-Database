@@ -2,7 +2,7 @@
 
 > Studi kasus no. 61 — World Cities Dataset · Kolom dipakai: `city` (kunci urut), `country`, `population`
 
-> **Laporan Tugas Besar (Canva):** [https://canva.link/5ea0l4lqyrlwilx](https://canva.link/5ea0l4lqyrlwilx)
+> **Laporan Tugas Besar (Canva):** [https://canva.link/nqag5gpv0q28wbf](https://canva.link/nqag5gpv0q28wbf)
 
 ## Anggota Kelompok 11
 

@@ -1,38 +1,61 @@
 function mergeSortRecursive(inputArr, compareFn) {
+    const arr = inputArr.slice();
+    const n = arr.length;
+
+    if (n <= 1) {
+        return { sorted: arr, comparisons: 0, shifts: 0, maxDepth: 0 };
+    }
+
+    const aux = new Array(n);
     let comparisons = 0;
+    let shifts = 0;
+    let maxDepth = 0;
 
-    function sortRec(arr) {
-        if (arr.length <= 1) {
-            return arr;
+    function merge(left, mid, right) {
+        for (let idx = left; idx <= right; idx++) {
+            aux[idx] = arr[idx];
         }
-        const mid = Math.floor(arr.length / 2);
-        const left = sortRec(arr.slice(0, mid));
-        const right = sortRec(arr.slice(mid));
-        return mergeRec(left, right);
-    }
 
-    function mergeRec(left, right) {
-        const merged = new Array(left.length + right.length);
-        let i = 0;
-        let j = 0;
-        let k = 0;
+        let i = left;
+        let j = mid + 1;
+        let k = left;
 
-        while (i < left.length && j < right.length) {
+        while (i <= mid && j <= right) {
             comparisons++;
-            if (compareFn(left[i], right[j]) <= 0) {
-                merged[k++] = left[i++];
+            if (compareFn(aux[i], aux[j]) <= 0) {
+                arr[k++] = aux[i++];
             } else {
-                merged[k++] = right[j++];
+                arr[k++] = aux[j++];
             }
+            shifts++;
         }
-        while (i < left.length) {
-            merged[k++] = left[i++];
+
+        while (i <= mid) {
+            arr[k++] = aux[i++];
+            shifts++;
         }
-        while (j < right.length) {
-            merged[k++] = right[j++];
+
+        while (j <= right) {
+            arr[k++] = aux[j++];
+            shifts++;
         }
-        return merged;
     }
 
-    return { sorted: sortRec(inputArr), comparisons };
+    function sortRange(left, right, depth) {
+        if (depth > maxDepth) maxDepth = depth;
+        if (left >= right) return;
+        const mid = Math.floor((left + right) / 2);
+        sortRange(left, mid, depth + 1);
+        sortRange(mid + 1, right, depth + 1);
+        merge(left, mid, right);
+    }
+
+    sortRange(0, n - 1, 1);
+
+    return {
+        sorted: arr,
+        comparisons,
+        shifts,
+        maxDepth
+    };
 }

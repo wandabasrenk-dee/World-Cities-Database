@@ -1,11 +1,12 @@
 const resultCache = new Map();
+const benchSorter = new SorterContext(SORT_STRATEGIES.insertion);
 let activeCaseMode = "avg";
 let timeChart = null;
 
 const CASE_TITLES = {
     avg: "Average Execution Time (ms) — Average Case",
-    best: "Best Execution Time (ms) — Best Case",
-    worst: "Worst Execution Time (ms) — Worst Case"
+    best: "Average Execution Time (ms) — Best Case (Hampir Terurut)",
+    worst: "Average Execution Time (ms) — Worst Case (Terbalik)"
 };
 
 const yieldToBrowser = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -27,12 +28,15 @@ function initBenchmarkCharts() {
             labels: [],
             datasets: [
                 {
-                    label: "Iterative (Merge Sort)",
+                    label: "Iterative (Insertion Sort)",
                     data: [],
                     borderColor: "#f97316",
-                    backgroundColor: buildGradient(ctx, "rgba(249, 115, 22, 0.24)", "rgba(249, 115, 22, 0.0)"),
+                    backgroundColor: buildGradient(ctx, "rgba(249, 115, 22, 0.22)", "rgba(249, 115, 22, 0.0)"),
+                    pointBackgroundColor: "#ffffff",
+                    pointBorderColor: "#f97316",
+                    pointBorderWidth: 2.2,
                     fill: true,
-                    tension: 0.3,
+                    tension: 0.25,
                     borderWidth: 2.8,
                     pointRadius: 4.5,
                     pointHoverRadius: 6.5
@@ -41,9 +45,12 @@ function initBenchmarkCharts() {
                     label: "Recursive (Merge Sort)",
                     data: [],
                     borderColor: "#2563eb",
-                    backgroundColor: buildGradient(ctx, "rgba(37, 99, 235, 0.22)", "rgba(37, 99, 235, 0.0)"),
+                    backgroundColor: buildGradient(ctx, "rgba(37, 99, 235, 0.20)", "rgba(37, 99, 235, 0.0)"),
+                    pointBackgroundColor: "#ffffff",
+                    pointBorderColor: "#2563eb",
+                    pointBorderWidth: 2.2,
                     fill: true,
-                    tension: 0.3,
+                    tension: 0.25,
                     borderWidth: 2.8,
                     pointRadius: 4.5,
                     pointHoverRadius: 6.5
@@ -53,7 +60,7 @@ function initBenchmarkCharts() {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            animation: { duration: 380 },
+            animation: { duration: 320 },
             interaction: { mode: "index", intersect: false },
             plugins: {
                 title: {
@@ -88,7 +95,10 @@ function updateChartTheme(isDark) {
     const titleColor = isDark ? "#f1f5f9" : "#1e293b";
     const tickColor = isDark ? "#94a3b8" : "#475569";
     const gridColor = isDark ? "rgba(148, 163, 184, 0.12)" : "rgba(148, 163, 184, 0.18)";
+    const ptBg = isDark ? "#0f172a" : "#ffffff";
 
+    timeChart.data.datasets[0].pointBackgroundColor = ptBg;
+    timeChart.data.datasets[1].pointBackgroundColor = ptBg;
     timeChart.options.plugins.title.color = titleColor;
     timeChart.options.plugins.legend.labels.color = tickColor;
     timeChart.options.scales.x.ticks.color = tickColor;
@@ -100,7 +110,8 @@ function updateChartTheme(isDark) {
     timeChart.update("none");
 }
 
-async function measureAverage(sortFn, baseInput, k) {
+async function measureAverage(strategy, baseInput, k) {
+    benchSorter.setStrategy(strategy);
     let totalMs = 0;
     let totalSteps = 0;
     let lastYield = performance.now();
@@ -108,7 +119,7 @@ async function measureAverage(sortFn, baseInput, k) {
     for (let run = 0; run < k; run++) {
         const copy = baseInput.slice();
         const t0 = performance.now();
-        const res = sortFn(copy, compareByName);
+        const res = benchSorter.sort(copy, compareByPopAsc);
         totalMs += performance.now() - t0;
         totalSteps += res.comparisons;
 
@@ -131,9 +142,9 @@ async function runBenchmark(sourceCities, n, k, runIter, runRec) {
     };
 
     if (runIter) {
-        const best = await measureAverage(mergeSortIterative, cases.bestArr, k);
-        const avg = await measureAverage(mergeSortIterative, cases.avgArr, k);
-        const worst = await measureAverage(mergeSortIterative, cases.worstArr, k);
+        const best = await measureAverage(SORT_STRATEGIES.insertion, cases.bestArr, k);
+        const avg = await measureAverage(SORT_STRATEGIES.insertion, cases.avgArr, k);
+        const worst = await measureAverage(SORT_STRATEGIES.insertion, cases.worstArr, k);
         Object.assign(row, {
             iterBestMs: best.ms, iterAvgMs: avg.ms, iterWorstMs: worst.ms,
             iterBestSteps: best.steps, iterAvgSteps: avg.steps, iterWorstSteps: worst.steps
@@ -141,9 +152,9 @@ async function runBenchmark(sourceCities, n, k, runIter, runRec) {
     }
 
     if (runRec) {
-        const best = await measureAverage(mergeSortRecursive, cases.bestArr, k);
-        const avg = await measureAverage(mergeSortRecursive, cases.avgArr, k);
-        const worst = await measureAverage(mergeSortRecursive, cases.worstArr, k);
+        const best = await measureAverage(SORT_STRATEGIES.merge, cases.bestArr, k);
+        const avg = await measureAverage(SORT_STRATEGIES.merge, cases.avgArr, k);
+        const worst = await measureAverage(SORT_STRATEGIES.merge, cases.worstArr, k);
         Object.assign(row, {
             recBestMs: best.ms, recAvgMs: avg.ms, recWorstMs: worst.ms,
             recBestSteps: best.steps, recAvgSteps: avg.steps, recWorstSteps: worst.steps
@@ -185,8 +196,8 @@ function clearBenchmarkData() {
 }
 
 function refreshChartsAndTable() {
-    const sortedKeys = Array.from(resultCache.keys()).sort((a, b) => a - b);
-    const labels = sortedKeys.map(n => (n >= 1000 && n % 1000 === 0 ? `${n / 1000}k` : String(n)));
+    const sortedKeys = mergeSortRecursive(Array.from(resultCache.keys()), (a, b) => a - b).sorted;
+    const labels = sortedKeys.map(n => String(n));
 
     timeChart.options.plugins.title.text = CASE_TITLES[activeCaseMode];
     timeChart.data.labels = labels;
@@ -201,11 +212,11 @@ function refreshChartsAndTable() {
     timeChart.update();
 
     const fmt = v => (v >= 0 ? v.toFixed(4) : "-");
+    const fmtStep = v => (v >= 0 ? Math.round(v).toLocaleString("en-US") : "-");
+
     document.getElementById("recordsTbody").innerHTML = sortedKeys.map(n => {
         const v = resultCache.get(n);
         const m = getCaseMetrics(v);
-        const stepVal = m.iterSteps >= 0 ? m.iterSteps : m.recSteps;
-        const stepsText = stepVal >= 0 ? Math.round(stepVal).toLocaleString("en-US") : "-";
         return `<tr>
             <td>${n.toLocaleString("en-US")}</td>
             <td>${fmt(v.iterBestMs)}</td>
@@ -214,7 +225,7 @@ function refreshChartsAndTable() {
             <td>${fmt(v.recBestMs)}</td>
             <td>${fmt(v.recAvgMs)}</td>
             <td>${fmt(v.recWorstMs)}</td>
-            <td>${stepsText}</td>
+            <td>${fmtStep(m.iterSteps)} / ${fmtStep(m.recSteps)}</td>
         </tr>`;
     }).join("");
 }
@@ -224,27 +235,29 @@ function exportBenchmarkCsv() {
         showToast("Jalankan pengujian terlebih dahulu sebelum Export CSV.");
         return;
     }
+    const keys = mergeSortRecursive(Array.from(resultCache.keys()), (a, b) => a - b).sorted;
     const rows = [
-        "Input_N,Iter_Best_ms,Iter_Avg_ms,Iter_Worst_ms,Rec_Best_ms,Rec_Avg_ms,Rec_Worst_ms,Iter_Avg_Steps,Rec_Avg_Steps"
+        "Input_N,Iter_Ins_Best_ms,Iter_Ins_Avg_ms,Iter_Ins_Worst_ms,Rec_Merge_Best_ms,Rec_Merge_Avg_ms,Rec_Merge_Worst_ms,Iter_Ins_Best_Steps,Iter_Ins_Avg_Steps,Iter_Ins_Worst_Steps,Rec_Merge_Best_Steps,Rec_Merge_Avg_Steps,Rec_Merge_Worst_Steps"
     ];
-    for (const [n, v] of resultCache.entries()) {
+    const csvMs = v => (v >= 0 ? v.toFixed(6) : "");
+    const csvInt = v => (v >= 0 ? Math.round(v) : "");
+
+    for (const n of keys) {
+        const v = resultCache.get(n);
         rows.push([
             n,
-            Math.max(0, v.iterBestMs).toFixed(6),
-            Math.max(0, v.iterAvgMs).toFixed(6),
-            Math.max(0, v.iterWorstMs).toFixed(6),
-            Math.max(0, v.recBestMs).toFixed(6),
-            Math.max(0, v.recAvgMs).toFixed(6),
-            Math.max(0, v.recWorstMs).toFixed(6),
-            Math.max(0, Math.round(v.iterAvgSteps)),
-            Math.max(0, Math.round(v.recAvgSteps))
+            csvMs(v.iterBestMs), csvMs(v.iterAvgMs), csvMs(v.iterWorstMs),
+            csvMs(v.recBestMs), csvMs(v.recAvgMs), csvMs(v.recWorstMs),
+            csvInt(v.iterBestSteps), csvInt(v.iterAvgSteps), csvInt(v.iterWorstSteps),
+            csvInt(v.recBestSteps), csvInt(v.recAvgSteps), csvInt(v.recWorstSteps)
         ].join(","));
     }
+
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" }));
-    a.download = "hasil_benchmark.csv";
+    a.download = "hasil_benchmark_case62.csv";
     a.click();
-    showToast("File hasil_benchmark.csv berhasil diunduh.");
+    showToast("File hasil_benchmark_case62.csv berhasil diunduh.");
 }
 
 function exportChartsPng() {

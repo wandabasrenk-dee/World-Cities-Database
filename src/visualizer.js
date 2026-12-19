@@ -1,331 +1,300 @@
-let visBaseSample = [];
-let visIterFrames = [];
-let visRecFrames = [];
-let visFrameIndex = 0;
-let visPlaying = false;
-let visTimerId = null;
+let visFramesIns = [];
+let visFramesMerge = [];
+let visIndex = 0;
+let visTimer = null;
+let visMaxPop = 1;
 
-function buildVisualizerSample(sourceCities, count) {
-    const pool = sourceCities.filter(c => c.pop > 50000);
-    const activePool = pool.length >= count ? pool : sourceCities;
-    const step = Math.max(1, Math.floor(activePool.length / (count * 2)));
+function escVisTitle(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+}
 
+function pickVisualizerSample(cities, size) {
+    const valid = cities.filter(function (c) {
+        return c.pop > 0;
+    });
+    const pool = valid.length >= size ? valid : cities;
+    const step = Math.max(1, Math.floor(pool.length / (size * 3)));
     const picked = [];
-    for (let i = 0; i < activePool.length && picked.length < count; i += step) {
-        picked.push(activePool[i]);
+
+    for (let i = 0; i < pool.length && picked.length < size; i += step) {
+        picked.push(pool[i]);
     }
-    while (picked.length < count && activePool.length > 0) {
-        picked.push(activePool[picked.length % activePool.length]);
+    while (picked.length < size && pool.length) {
+        picked.push(pool[picked.length % pool.length]);
     }
 
     for (let i = picked.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [picked[i], picked[j]] = [picked[j], picked[i]];
+        const tmp = picked[i];
+        picked[i] = picked[j];
+        picked[j] = tmp;
     }
-
-    const sortedRef = picked.slice().sort((a, b) => a.pop - b.pop);
-    const rankMap = new Map();
-    sortedRef.forEach((item, idx) => rankMap.set(item, idx + 1));
-
-    return picked.map(item => ({
-        name: item.name,
-        pop: item.pop,
-        rank: rankMap.get(item) || 1
-    }));
+    return picked;
 }
 
-function recordIterativeFrames(items) {
-    const arr = items.slice();
-    const n = arr.length;
+function recordInsertionFrames(sample) {
+    const arr = sample.slice();
     const frames = [];
     let comparisons = 0;
 
     frames.push({
-        array: arr.slice(),
+        arr: arr.slice(),
         active: [],
         merged: [],
-        comparisons: 0,
-        badge: "Siap (Bottom-Up)",
+        label: "Mulai",
+        steps: 0,
         done: false
     });
 
-    for (let width = 1; width < n; width *= 2) {
-        for (let i = 0; i < n; i += 2 * width) {
-            const mid = Math.min(i + width, n);
-            const right = Math.min(i + 2 * width, n);
-            const leftPart = arr.slice(i, mid);
-            const rightPart = arr.slice(mid, right);
+    for (let i = 1; i < arr.length; i++) {
+        const key = arr[i];
+        let j = i - 1;
 
-            let p1 = 0;
-            let p2 = 0;
-            let k = i;
-
-            while (p1 < leftPart.length && p2 < rightPart.length) {
-                comparisons++;
-                frames.push({
-                    array: arr.slice(),
-                    active: [i + p1, mid + p2],
-                    merged: [],
-                    comparisons,
-                    badge: `Width = ${width}`,
-                    done: false
-                });
-
-                if (leftPart[p1].rank <= rightPart[p2].rank) {
-                    arr[k] = leftPart[p1++];
-                } else {
-                    arr[k] = rightPart[p2++];
-                }
-
-                frames.push({
-                    array: arr.slice(),
-                    active: [],
-                    merged: [k],
-                    comparisons,
-                    badge: `Width = ${width}`,
-                    done: false
-                });
-                k++;
-            }
-
-            while (p1 < leftPart.length) {
-                arr[k] = leftPart[p1++];
-                frames.push({
-                    array: arr.slice(),
-                    active: [],
-                    merged: [k],
-                    comparisons,
-                    badge: `Width = ${width}`,
-                    done: false
-                });
-                k++;
-            }
-
-            while (p2 < rightPart.length) {
-                arr[k] = rightPart[p2++];
-                frames.push({
-                    array: arr.slice(),
-                    active: [],
-                    merged: [k],
-                    comparisons,
-                    badge: `Width = ${width}`,
-                    done: false
-                });
-                k++;
-            }
-        }
-    }
-
-    frames.push({
-        array: arr.slice(),
-        active: [],
-        merged: arr.map((_, idx) => idx),
-        comparisons,
-        badge: "Selesai",
-        done: true
-    });
-
-    return frames;
-}
-
-function recordRecursiveFrames(items) {
-    const arr = items.slice();
-    const frames = [];
-    let comparisons = 0;
-
-    frames.push({
-        array: arr.slice(),
-        active: [],
-        merged: [],
-        comparisons: 0,
-        badge: "Siap (Top-Down)",
-        done: false
-    });
-
-    function sortRange(start, end, depth) {
-        if (end - start <= 1) return;
-        const mid = Math.floor((start + end) / 2);
-        sortRange(start, mid, depth + 1);
-        sortRange(mid, end, depth + 1);
-        mergeRange(start, mid, end, depth);
-    }
-
-    function mergeRange(start, mid, end, depth) {
-        const leftPart = arr.slice(start, mid);
-        const rightPart = arr.slice(mid, end);
-        let p1 = 0;
-        let p2 = 0;
-        let k = start;
-
-        while (p1 < leftPart.length && p2 < rightPart.length) {
+        while (j >= 0) {
             comparisons++;
             frames.push({
-                array: arr.slice(),
-                active: [start + p1, mid + p2],
+                arr: arr.slice(),
+                active: [j, j + 1],
                 merged: [],
-                comparisons,
-                badge: `Depth = ${depth}`,
+                label: "i = " + i,
+                steps: comparisons,
                 done: false
             });
 
-            if (leftPart[p1].rank <= rightPart[p2].rank) {
-                arr[k] = leftPart[p1++];
+            if (compareByPopAsc(arr[j], key) > 0) {
+                arr[j + 1] = arr[j];
+                j--;
             } else {
-                arr[k] = rightPart[p2++];
+                break;
             }
-
-            frames.push({
-                array: arr.slice(),
-                active: [],
-                merged: [k],
-                comparisons,
-                badge: `Depth = ${depth}`,
-                done: false
-            });
-            k++;
         }
-
-        while (p1 < leftPart.length) {
-            arr[k] = leftPart[p1++];
-            frames.push({
-                array: arr.slice(),
-                active: [],
-                merged: [k],
-                comparisons,
-                badge: `Depth = ${depth}`,
-                done: false
-            });
-            k++;
-        }
-
-        while (p2 < rightPart.length) {
-            arr[k] = rightPart[p2++];
-            frames.push({
-                array: arr.slice(),
-                active: [],
-                merged: [k],
-                comparisons,
-                badge: `Depth = ${depth}`,
-                done: false
-            });
-            k++;
-        }
+        arr[j + 1] = key;
+        frames.push({
+            arr: arr.slice(),
+            active: [],
+            merged: [j + 1],
+            label: "Sisip idx " + (j + 1),
+            steps: comparisons,
+            done: false
+        });
     }
 
-    sortRange(0, arr.length, 1);
-
     frames.push({
-        array: arr.slice(),
+        arr: arr.slice(),
         active: [],
-        merged: arr.map((_, idx) => idx),
-        comparisons,
-        badge: "Selesai",
+        merged: [],
+        label: "Selesai",
+        steps: comparisons,
         done: true
     });
-
     return frames;
 }
 
-function renderArenaBars(containerId, frame, maxRank) {
-    const container = document.getElementById(containerId);
-    if (!container || !frame) return;
+function recordMergeFrames(sample) {
+    const arr = sample.slice();
+    const aux = new Array(arr.length);
+    const frames = [];
+    let comparisons = 0;
+
+    frames.push({
+        arr: arr.slice(),
+        active: [],
+        merged: [],
+        label: "Mulai",
+        steps: 0,
+        done: false
+    });
+
+    function merge(left, mid, right, depth) {
+        for (let idx = left; idx <= right; idx++) {
+            aux[idx] = arr[idx];
+        }
+        let i = left;
+        let j = mid + 1;
+        let k = left;
+
+        while (i <= mid && j <= right) {
+            comparisons++;
+            if (compareByPopAsc(aux[i], aux[j]) <= 0) {
+                arr[k] = aux[i++];
+            } else {
+                arr[k] = aux[j++];
+            }
+            frames.push({
+                arr: arr.slice(),
+                active: [k],
+                merged: [],
+                label: "Depth = " + depth,
+                steps: comparisons,
+                done: false
+            });
+            k++;
+        }
+
+        while (i <= mid) {
+            arr[k] = aux[i++];
+            frames.push({
+                arr: arr.slice(),
+                active: [k],
+                merged: [],
+                label: "Depth = " + depth,
+                steps: comparisons,
+                done: false
+            });
+            k++;
+        }
+        while (j <= right) {
+            arr[k] = aux[j++];
+            frames.push({
+                arr: arr.slice(),
+                active: [k],
+                merged: [],
+                label: "Depth = " + depth,
+                steps: comparisons,
+                done: false
+            });
+            k++;
+        }
+
+        const mergedIndices = [];
+        for (let idx = left; idx <= right; idx++) {
+            mergedIndices.push(idx);
+        }
+        frames.push({
+            arr: arr.slice(),
+            active: [],
+            merged: mergedIndices,
+            label: "Gabung [" + left + "-" + right + "]",
+            steps: comparisons,
+            done: false
+        });
+    }
+
+    function sortRange(left, right, depth) {
+        if (left >= right) return;
+        const mid = Math.floor((left + right) / 2);
+        sortRange(left, mid, depth + 1);
+        sortRange(mid + 1, right, depth + 1);
+        merge(left, mid, right, depth);
+    }
+
+    sortRange(0, arr.length - 1, 1);
+    frames.push({
+        arr: arr.slice(),
+        active: [],
+        merged: [],
+        label: "Selesai",
+        steps: comparisons,
+        done: true
+    });
+    return frames;
+}
+
+function renderArenaBars(containerId, frame) {
+    const wrap = document.getElementById(containerId);
+    if (!wrap || !frame) return;
 
     const activeSet = new Set(frame.active);
     const mergedSet = new Set(frame.merged);
+    const htmlParts = [];
 
-    container.innerHTML = frame.array.map((item, idx) => {
-        const heightPct = Math.max(12, Math.round((item.rank / maxRank) * 100));
-        let stateClass = "";
-        if (frame.done) stateClass = " bar-done";
-        else if (activeSet.has(idx)) stateClass = " bar-active";
-        else if (mergedSet.has(idx)) stateClass = " bar-merged";
+    for (let idx = 0; idx < frame.arr.length; idx++) {
+        const item = frame.arr[idx];
+        const ratio = Math.sqrt(Math.max(1, item.pop) / Math.max(1, visMaxPop));
+        const pct = Math.max(8, Math.min(96, Math.round(ratio * 94)));
+        let cls = "vis-bar";
+        if (frame.done) {
+            cls += " bar-done";
+        } else if (activeSet.has(idx)) {
+            cls += " bar-active";
+        } else if (mergedSet.has(idx)) {
+            cls += " bar-merged";
+        }
 
-        return `<div class="vis-bar-col" title="${item.name} (Pop: ${item.pop.toLocaleString("en-US")})">
-            <div class="vis-bar${stateClass}" style="height: ${heightPct}%;"></div>
-            <span class="vis-bar-label">${item.name.slice(0, 4)}</span>
-        </div>`;
-    }).join("");
+        const shortPop = item.pop >= 1000000
+            ? (item.pop / 1000000).toFixed(0) + "M"
+            : Math.round(item.pop / 1000) + "k";
+
+        htmlParts.push(
+            '<div class="vis-bar-col" title="' + escVisTitle(item.name) + ': ' + item.pop.toLocaleString("en-US") + '">' +
+                '<div class="' + cls + '" style="height: ' + pct + '%;"></div>' +
+                '<span class="vis-bar-label">' + shortPop + '</span>' +
+            '</div>'
+        );
+    }
+
+    wrap.innerHTML = htmlParts.join("");
 }
 
 function renderVisualizerFrame() {
-    if (!visIterFrames.length || !visRecFrames.length) return;
+    if (!visFramesIns.length || !visFramesMerge.length) return;
+    const fIns = visFramesIns[Math.min(visIndex, visFramesIns.length - 1)];
+    const fMerge = visFramesMerge[Math.min(visIndex, visFramesMerge.length - 1)];
 
-    const iterFrame = visIterFrames[Math.min(visFrameIndex, visIterFrames.length - 1)];
-    const recFrame = visRecFrames[Math.min(visFrameIndex, visRecFrames.length - 1)];
-    const maxRank = visBaseSample.length || 1;
+    renderArenaBars("visInsBars", fIns);
+    renderArenaBars("visMergeBars", fMerge);
 
-    renderArenaBars("visIterBars", iterFrame, maxRank);
-    renderArenaBars("visRecBars", recFrame, maxRank);
-
-    document.getElementById("visIterStep").textContent = `${iterFrame.comparisons} langkah`;
-    document.getElementById("visIterPass").textContent = iterFrame.badge;
-
-    document.getElementById("visRecStep").textContent = `${recFrame.comparisons} langkah`;
-    document.getElementById("visRecDepth").textContent = recFrame.badge;
-
-    const maxFrames = Math.max(visIterFrames.length, visRecFrames.length);
-    if (visFrameIndex >= maxFrames - 1) {
-        stopVisualizerPlayback();
-    }
+    document.getElementById("visInsPass").textContent = fIns.label;
+    document.getElementById("visInsStep").textContent = fIns.steps + " banding";
+    document.getElementById("visMergeDepth").textContent = fMerge.label;
+    document.getElementById("visMergeStep").textContent = fMerge.steps + " banding";
 }
 
 function stopVisualizerPlayback() {
-    visPlaying = false;
-    if (visTimerId) {
-        clearTimeout(visTimerId);
-        visTimerId = null;
+    if (visTimer) {
+        clearInterval(visTimer);
+        visTimer = null;
     }
     const btnPlay = document.getElementById("btnVisPlay");
     if (btnPlay) btnPlay.textContent = "Play Duel";
 }
 
-function scheduleNextVisualizerTick() {
-    if (!visPlaying) return;
-    const speedVal = parseInt(document.getElementById("visSpeedRange").value, 10) || 5;
-    const delayMs = Math.max(18, 260 - speedVal * 24);
+function resetVisualizer(cities) {
+    stopVisualizerPlayback();
+    if (!cities || !cities.length) return;
+    const sizeSelect = document.getElementById("visSizeSelect");
+    const size = sizeSelect ? parseInt(sizeSelect.value, 10) || 16 : 16;
+    const sample = pickVisualizerSample(cities, size);
 
-    visTimerId = setTimeout(() => {
-        const maxFrames = Math.max(visIterFrames.length, visRecFrames.length);
-        if (visFrameIndex < maxFrames - 1) {
-            visFrameIndex++;
-            renderVisualizerFrame();
-            scheduleNextVisualizerTick();
-        } else {
-            stopVisualizerPlayback();
-        }
-    }, delayMs);
-}
+    visMaxPop = 1;
+    for (let i = 0; i < sample.length; i++) {
+        if (sample[i].pop > visMaxPop) visMaxPop = sample[i].pop;
+    }
 
-function toggleVisualizerPlay() {
-    const maxFrames = Math.max(visIterFrames.length, visRecFrames.length);
-    if (visPlaying) {
-        stopVisualizerPlayback();
-        return;
-    }
-    if (visFrameIndex >= maxFrames - 1) {
-        visFrameIndex = 0;
-    }
-    visPlaying = true;
-    document.getElementById("btnVisPlay").textContent = "Pause";
-    scheduleNextVisualizerTick();
+    visFramesIns = recordInsertionFrames(sample);
+    visFramesMerge = recordMergeFrames(sample);
+    visIndex = 0;
+    renderVisualizerFrame();
 }
 
 function stepVisualizerOnce() {
-    stopVisualizerPlayback();
-    const maxFrames = Math.max(visIterFrames.length, visRecFrames.length);
-    if (visFrameIndex < maxFrames - 1) {
-        visFrameIndex++;
+    const maxLen = Math.max(visFramesIns.length, visFramesMerge.length) - 1;
+    if (visIndex < maxLen) {
+        visIndex++;
         renderVisualizerFrame();
+    } else {
+        stopVisualizerPlayback();
     }
 }
 
-function resetVisualizer(sourceCities) {
-    stopVisualizerPlayback();
-    const sizeEl = document.getElementById("visSizeSelect");
-    const count = sizeEl ? parseInt(sizeEl.value, 10) || 24 : 24;
-    visBaseSample = buildVisualizerSample(sourceCities, count);
-    visIterFrames = recordIterativeFrames(visBaseSample);
-    visRecFrames = recordRecursiveFrames(visBaseSample);
-    visFrameIndex = 0;
-    renderVisualizerFrame();
+function toggleVisualizerPlay() {
+    if (visTimer) {
+        stopVisualizerPlayback();
+        return;
+    }
+    const maxLen = Math.max(visFramesIns.length, visFramesMerge.length) - 1;
+    if (visIndex >= maxLen) visIndex = 0;
+
+    const speed = parseInt(document.getElementById("visSpeedRange").value, 10) || 6;
+    const delay = Math.max(35, 360 - speed * 30);
+
+    document.getElementById("btnVisPlay").textContent = "Pause";
+    visTimer = setInterval(function () {
+        if (visIndex < maxLen) {
+            visIndex++;
+            renderVisualizerFrame();
+        } else {
+            stopVisualizerPlayback();
+        }
+    }, delay);
 }

@@ -11,7 +11,7 @@
     <header class="app-header">
         <div>
             <h1>World Cities Logistics Sorting — Iterative vs Recursive</h1>
-            <p id="headerSubtitle">Studi Kasus No. 61 | Merge Sort Iteratif vs Merge Sort Rekursif</p>
+            <p id="headerSubtitle">Studi Kasus No. 62 | Insertion Sort (Iteratif) vs Merge Sort (Rekursif)</p>
         </div>
         <div class="header-actions">
             <button id="btnThemeToggle" class="btn btn-outline">Mode Gelap</button>
@@ -25,7 +25,7 @@
             <div class="kpi-card">
                 <div class="kpi-label">Total Dataset</div>
                 <div id="kpiTotalCities" class="kpi-value">0</div>
-                <div class="kpi-sub">Baris data kota dunia</div>
+                <div class="kpi-sub">Baris data kota dunia (pop, lat, lng)</div>
             </div>
             <div class="kpi-card kpi-green">
                 <div class="kpi-label">Metode Tercepat</div>
@@ -35,12 +35,12 @@
             <div class="kpi-card kpi-orange">
                 <div class="kpi-label">Jumlah Langkah (N Max)</div>
                 <div id="kpiComparisons" class="kpi-value">-</div>
-                <div id="kpiComparisonsSub" class="kpi-sub">Kompleksitas Θ(n log n)</div>
+                <div id="kpiComparisonsSub" class="kpi-sub">Iteratif / Rekursif</div>
             </div>
             <div class="kpi-card kpi-teal">
                 <div class="kpi-label">Memori Call Stack</div>
                 <div id="kpiStackDepth" class="kpi-value">O(1) vs O(log n)</div>
-                <div id="kpiStackSub" class="kpi-sub">Memori tumpukan fungsi</div>
+                <div id="kpiStackSub" class="kpi-sub">Iteratif tanpa stack | Rekursif O(log n)</div>
             </div>
         </section>
 
@@ -54,10 +54,11 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th style="width: 56px;">No</th>
+                                <th style="width: 44px;">No</th>
                                 <th class="sortable-th" data-field="name" title="Klik untuk urut ASC / DESC">Kota <span id="sortIndName" class="sort-ind"></span></th>
                                 <th class="sortable-th" data-field="country" title="Klik untuk urut ASC / DESC">Negara <span id="sortIndCountry" class="sort-ind"></span></th>
-                                <th class="sortable-th" data-field="pop" style="width: 112px;" title="Klik untuk urut ASC / DESC">Populasi <span id="sortIndPop" class="sort-ind"></span></th>
+                                <th style="width: 104px;">Lat, Lng</th>
+                                <th class="sortable-th" data-field="pop" style="width: 98px;" title="Klik untuk urut ASC / DESC">Populasi <span id="sortIndPop" class="sort-ind"></span></th>
                             </tr>
                         </thead>
                         <tbody id="datasetTbody"></tbody>
@@ -69,7 +70,8 @@
                 <div class="card-header">
                     <div class="tab-group">
                         <button id="tabBtnBenchmark" class="tab-btn active">Grafik Utama</button>
-                        <button id="tabBtnVisualizer" class="tab-btn">Animasi Duel</button>
+                        <button id="tabBtnVisualizer" class="tab-btn">Animasi Visual</button>
+                        <button id="tabBtnAdr" class="tab-btn">Mini ADR</button>
                     </div>
                     <div id="caseSwitchGroup" class="switch-group">
                         <button id="btnModeAvg" class="switch-btn active" data-mode="avg">Average Case</button>
@@ -87,16 +89,16 @@
                         <div class="vis-toolbar-group">
                             <label for="visSizeSelect">Sampel:</label>
                             <select id="visSizeSelect" class="select-input compact-select">
-                                <option value="16">16 Kota</option>
-                                <option value="24" selected>24 Kota</option>
-                                <option value="32">32 Kota</option>
+                                <option value="12">12 Kota</option>
+                                <option value="16" selected>16 Kota</option>
+                                <option value="24">24 Kota</option>
                             </select>
                             <label for="visSpeedRange">Kecepatan:</label>
                             <input type="range" id="visSpeedRange" min="1" max="10" value="6">
                             <span id="visSpeedLabel">6x</span>
                         </div>
                         <div class="vis-toolbar-group">
-                            <button id="btnVisPlay" class="btn btn-success">Play Duel</button>
+                            <button id="btnVisPlay" class="btn btn-success">Play</button>
                             <button id="btnVisStep" class="btn btn-primary">Step</button>
                             <button id="btnVisReset" class="btn btn-secondary">Acak</button>
                         </div>
@@ -105,25 +107,52 @@
                     <div class="vis-arenas">
                         <div class="vis-arena-card iter-arena">
                             <div class="vis-arena-head">
-                                <span>Merge Sort Iteratif (Bottom-Up)</span>
+                                <span>Iterative (Insertion Sort)</span>
                                 <div class="vis-badges">
-                                    <span id="visIterPass" class="vis-badge orange">Width = 1</span>
-                                    <span id="visIterStep" class="vis-badge orange">0 langkah</span>
+                                    <span id="visInsPass" class="vis-badge orange">Mulai</span>
+                                    <span id="visInsStep" class="vis-badge orange">0 banding</span>
                                 </div>
                             </div>
-                            <div id="visIterBars" class="vis-bars-wrap"></div>
+                            <div id="visInsBars" class="vis-bars-wrap"></div>
                         </div>
 
                         <div class="vis-arena-card">
                             <div class="vis-arena-head">
-                                <span>Merge Sort Rekursif (Top-Down)</span>
+                                <span>Recursive (Merge Sort)</span>
                                 <div class="vis-badges">
-                                    <span id="visRecDepth" class="vis-badge">Depth = 1</span>
-                                    <span id="visRecStep" class="vis-badge">0 langkah</span>
+                                    <span id="visMergeDepth" class="vis-badge">Mulai</span>
+                                    <span id="visMergeStep" class="vis-badge">0 banding</span>
                                 </div>
                             </div>
-                            <div id="visRecBars" class="vis-bars-wrap"></div>
+                            <div id="visMergeBars" class="vis-bars-wrap"></div>
                         </div>
+                    </div>
+                </div>
+
+                <div id="viewAdr" class="adr-panel hidden">
+                    <h3>Mini ADR — Pemilihan Strategi Pengurutan Populasi Kota</h3>
+                    <div class="adr-block">
+                        <strong>Status:</strong> Diterima (Strategy Pattern via <code>SorterContext</code>)
+                    </div>
+                    <div class="adr-block">
+                        <strong>Konteks:</strong> Pengurutan daftar kota berdasarkan <code>population</code> (dengan kolom pendukung <code>lat, lng</code>) untuk memprioritaskan kota besar dalam ekspansi layanan logistik. Kedua algoritma diakses melalui satu kontrak strategi agar mudah ditukar tanpa mengubah kode pemanggil.
+                    </div>
+                    <div class="adr-block">
+                        <strong>Kapan Memilih Insertion Sort (Iteratif)?</strong>
+                        <ul>
+                            <li>Data sudah hampir terurut, seperti pembaruan inkremental saat sejumlah kecil kota baru ditambahkan ke daftar yang sudah terurut (mendekati <strong>O(n)</strong>).</li>
+                            <li>Ukuran daftar relatif kecil dan membutuhkan pengurutan <em>in-place</em> tanpa alokasi array bantu (ruang tambahan <strong>O(1)</strong>).</li>
+                        </ul>
+                    </div>
+                    <div class="adr-block">
+                        <strong>Kapan Memilih Merge Sort (Rekursif)?</strong>
+                        <ul>
+                            <li>Pengurutan ulang data besar dari nol pada kondisi acak maupun terurut terbalik karena waktunya konsisten <strong>Theta(n log n)</strong>, sementara Insertion Sort melonjak ke <strong>O(n^2)</strong>.</li>
+                            <li>Kedalaman <em>call stack</em> tetap kecil secara logaritmik (<strong>O(log n)</strong>, 10 level pada N = 1.000).</li>
+                        </ul>
+                    </div>
+                    <div class="adr-block">
+                        <strong>Keputusan:</strong> Gunakan <strong>Merge Sort (Rekursif)</strong> sebagai mode bawaan saat mengurutkan ulang seluruh data kota, dan sediakan <strong>Insertion Sort (Iteratif)</strong> melalui dropdown Strategy Pattern untuk data kecil atau hampir terurut.
                     </div>
                 </div>
             </div>
@@ -133,51 +162,55 @@
             <div class="card">
                 <div class="card-header">
                     <h2>Cari & Urutkan Dataset</h2>
+                    <select id="selectAlgorithm" class="header-select" title="Strategy Pattern: pilih algoritma">
+                        <option value="merge" selected>Merge (Rec)</option>
+                        <option value="insertion">Insertion (Iter)</option>
+                    </select>
                 </div>
                 <div class="demo-body">
                     <div class="search-input-wrap">
                         <input type="text" id="txtSearchDataset" class="form-input" placeholder="Cari kota / negara (mis. Indonesia)...">
-                        <button id="btnClearSearch" class="btn-clear-input hidden" title="Hapus pencarian">✕</button>
+                        <button id="btnClearSearch" class="btn-clear-input hidden" title="Hapus pencarian">x</button>
                     </div>
                     <div class="demo-controls">
                         <select id="selectSortBy" class="select-input">
-                            <option value="name-asc">Kota — ASC (A – Z)</option>
-                            <option value="name-desc">Kota — DESC (Z – A)</option>
+                            <option value="pop-desc" selected>Populasi — DESC (Terbesar)</option>
                             <option value="pop-asc">Populasi — ASC (Terkecil)</option>
-                            <option value="pop-desc">Populasi — DESC (Terbesar)</option>
-                            <option value="country-asc">Negara — ASC (A – Z)</option>
-                            <option value="country-desc">Negara — DESC (Z – A)</option>
+                            <option value="name-asc">Kota — ASC (A–Z)</option>
+                            <option value="name-desc">Kota — DESC (Z–A)</option>
+                            <option value="country-asc">Negara — ASC (A–Z)</option>
+                            <option value="country-desc">Negara — DESC (Z–A)</option>
                         </select>
                         <button id="btnSortDemo" class="btn btn-primary">Urutkan</button>
                         <button id="btnResetOrder" class="btn btn-secondary">Reset</button>
                     </div>
-                    <pre id="demoResultBox" class="demo-output">Ketik nama kota/negara (opsional), pilih urutan ASC / DESC, lalu klik Urutkan.</pre>
+                    <pre id="demoResultBox" class="demo-output">Ketik nama kota/negara (opsional), pilih strategi di pojok kanan atas & urutan ASC / DESC, lalu klik Urutkan.</pre>
                 </div>
             </div>
 
             <div class="card">
                 <div class="card-header">
-                    <h2 id="recordsTitle">Records of Execution Time (K = 100)</h2>
+                    <h2 id="recordsTitle">Records of Execution Time (K = 50)</h2>
                 </div>
                 <div class="records-wrap">
                     <table class="data-table records-table">
                         <thead>
                             <tr>
-                                <th>Input (N)</th>
+                                <th style="width: 68px;">Input (N)</th>
                                 <th>Iter Best</th>
                                 <th>Iter Avg</th>
                                 <th>Iter Worst</th>
                                 <th>Rec Best</th>
                                 <th>Rec Avg</th>
                                 <th>Rec Worst</th>
-                                <th>Langkah</th>
+                                <th style="width: 112px;">Langkah (I / R)</th>
                             </tr>
                         </thead>
                         <tbody id="recordsTbody"></tbody>
                     </table>
                 </div>
                 <div id="summaryFooter" class="summary-footer">
-                    Siap diuji. Masukkan Input Size (N) dan K (Loop) pada Control Panel.
+                    Siap diuji. Nilai N = 1000 otomatis menjalankan 6 ukuran (100, 200, 400, 600, 800, 1000).
                 </div>
             </div>
 
@@ -190,20 +223,20 @@
 
                     <div class="input-group-box">
                         <div class="form-row">
-                            <label for="txtInputN">Input Size (N)</label>
-                            <input type="number" id="txtInputN" class="control-input" value="10000" min="5" max="50250">
+                            <label for="txtInputSize">Input Size (N)</label>
+                            <input type="text" id="txtInputSize" class="control-input" value="1000" title="Isi 1 angka (otomatis 6 titik) atau daftar pisah koma">
                         </div>
                         <div class="preset-row">
-                            <button type="button" class="preset-chip" data-target="txtInputN" data-val="5000">5.000</button>
-                            <button type="button" class="preset-chip" data-target="txtInputN" data-val="25000">25.000</button>
-                            <button type="button" class="preset-chip" data-target="txtInputN" data-val="50250">50.250</button>
+                            <button type="button" class="preset-chip" data-target="txtInputSize" data-val="500">500</button>
+                            <button type="button" class="preset-chip" data-target="txtInputSize" data-val="1000">1.000</button>
+                            <button type="button" class="preset-chip" data-target="txtInputSize" data-val="2000">2.000</button>
                         </div>
                     </div>
 
                     <div class="input-group-box">
                         <div class="form-row">
                             <label for="txtLoopK">K (Loop)</label>
-                            <input type="number" id="txtLoopK" class="control-input" value="100" min="1" max="10000">
+                            <input type="number" id="txtLoopK" class="control-input" value="50" min="1" max="1000">
                         </div>
                         <div class="preset-row">
                             <button type="button" class="preset-chip" data-target="txtLoopK" data-val="50">50x</button>
@@ -213,8 +246,8 @@
                     </div>
 
                     <div class="btn-split">
-                        <button id="btnRunIter" class="btn btn-orange">Run Iterative</button>
-                        <button id="btnRunRec" class="btn btn-primary">Run Recursive</button>
+                        <button id="btnRunIter" class="btn btn-orange" title="Jalankan Insertion Sort (Iteratif)">Run Iterative</button>
+                        <button id="btnRunRec" class="btn btn-primary" title="Jalankan Merge Sort (Rekursif)">Run Recursive</button>
                     </div>
 
                     <div class="btn-triple">
@@ -229,8 +262,9 @@
 
     <div id="toastContainer" class="toast-container"></div>
 
-    <script src="src/algorithms/mergeSortIterative.js"></script>
+    <script src="src/algorithms/insertionSort.js"></script>
     <script src="src/algorithms/mergeSortRecursive.js"></script>
+    <script src="src/algorithms/sortStrategy.js"></script>
     <script src="src/data/datasetLoader.js"></script>
     <script src="src/visualizer.js"></script>
     <script src="src/benchmark.js"></script>

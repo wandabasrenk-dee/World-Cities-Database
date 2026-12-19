@@ -150,10 +150,16 @@ function executeSearchAndSort(notify = true) {
     const query = document.getElementById("txtSearchDataset").value;
     const mode = document.getElementById("selectSortBy").value;
     const [field, dir] = mode.split("-");
-    const baseCmp = field === "pop" ? compareByPopDesc : field === "country" ? compareByCountry : compareByName;
-    const cmp = (field === "pop")
-        ? (dir === "desc" ? compareByPopDesc : (a, b) => compareByPopDesc(b, a))
-        : (dir === "desc" ? (a, b) => baseCmp(b, a) : baseCmp);
+    const mul = dir === "desc" ? -1 : 1;
+    const cmp = (a, b) => {
+        if (field === "pop") {
+            return (a.pop - b.pop) * mul;
+        }
+        if (field === "country") {
+            return a.country.localeCompare(b.country) * mul;
+        }
+        return a.name.localeCompare(b.name) * mul;
+    };
 
     const filtered = filterCitiesByQuery(baseCities, query);
     updateDatasetHeader(query);
